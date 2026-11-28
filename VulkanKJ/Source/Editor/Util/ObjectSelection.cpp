@@ -57,6 +57,24 @@ const Goose::VectorSet<ECS::EntityReference>& Wonder::ObjectSelection::GetTopObj
     return mySelectedTopObjects;
 }
 
+glm::vec3 Wonder::ObjectSelection::GetCenterPosition() const
+{
+    if (mySelectedTopObjects.empty())
+    {
+        return glm::vec3(0.0f, 0.0f, 0.0f);
+    }
+    
+    glm::vec3 centerPos{};
+    for (uint32_t i = 0; i < mySelectedTopObjects.size(); ++i)
+    {
+        centerPos += ECS::Entity(ECS::GetEntityFromReference(mySelectedTopObjects[i])).GetTransform()->position;
+    }
+    
+    centerPos /= static_cast<float>(mySelectedTopObjects.size());
+    
+    return centerPos;
+}
+
 void Wonder::ObjectSelection::AddedChildRecursion(ECS::EntityID aEntityId, ECS::EntityID aHeadId)
 {
     ECS::EntityReference reference{.headEntityId = aHeadId,.prefabObjectId = ECS::Entity(aEntityId).GetPrefabObjectId()};
@@ -121,3 +139,4 @@ bool Wonder::ObjectSelection::IsAnyParentSelected(ECS::EntityID aEntityId, ECS::
     
     return IsAnyParentSelected(parentId,aHeadId);
 }
+

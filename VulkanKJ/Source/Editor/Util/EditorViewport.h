@@ -1,5 +1,6 @@
 ﻿#pragma once
 #include <imgui.h>
+#include <ECS/Defines.h>
 #include <Rendering/SceneRenderer.h>
 
 namespace Wonder
@@ -8,18 +9,22 @@ namespace Wonder
     {
     public:
         void ResizeCheck();
-        void RenderViewport(const SceneRenderer::SceneObjectInfo& aSceneObjectInfo);
+        void RenderViewport(SceneRenderer::SceneObjectInfo& aSceneObjectInfo);
     
         void Destroy();
         
         ImVec2 GetViewportSize() const;
+        ImVec2 GetViewportPosition() const;
         Vulkan::ResolutionId GetResolutionId() const;
+        
+        ECS::EntityID GetSelectedEntity(const SceneRenderer::SceneObjectInfo& aSceneObjectInfo);
     private:
         void ResizeViewport(uint32_t aWidth, uint32_t aHeight);
     
         SceneRenderer::SceneImageInfo mySceneImageInfo;
         RenderImage myRenderImage;
         ImVec2 myViewportSize;
+        ImVec2 myViewportPosition;
         Vulkan::ResolutionId myResolutionId{};
     };
 }

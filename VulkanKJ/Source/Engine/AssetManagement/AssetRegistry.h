@@ -339,6 +339,7 @@ namespace Wonder
 	constexpr MaterialId FULLSCREEN_COPY_SWAPCHAIN{DEFAULT_ASSET_ID_START + 4};
 	constexpr MaterialId FULLSCREEN_COPY_OFFSCREEN{DEFAULT_ASSET_ID_START + 5};
 	constexpr MaterialId LINE_MATERIAL{DEFAULT_ASSET_ID_START + 6};
+	constexpr MaterialId ID_MODEL_MATERIAL{DEFAULT_ASSET_ID_START + 7};
 	
 	void RegisterDefaultTextures();
 	void RegisterDefaultModels();

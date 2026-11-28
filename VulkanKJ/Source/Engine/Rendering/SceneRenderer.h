@@ -17,9 +17,12 @@ namespace SceneRenderer
         RenderImage intermediateImage;
         RenderImage depthImage;
         
-        RenderStage myCubemapStage;
-        RenderStage myForwardStage;
-        RenderStage myCopyStage;
+        RenderImage idSelectionImage;
+        
+        RenderStage cubemapStage;
+        RenderStage forwardStage;
+        RenderStage idStage;
+        RenderStage copyStage;
         
         Vulkan::ResolutionId resolutionId{};
     };
@@ -39,6 +42,8 @@ namespace SceneRenderer
 	
         Vulkan::DescriptorSetCollection descriptorSetCollection;
         VkInit::DescriptorWriter descriptorWriter;
+        
+        std::vector<ECS::EntityID> entityIDs;
     };
     
     void CreateSceneImageInfo(SceneImageInfo& aInfoOut,RenderImage& aFinalRenderImage,vk::Extent2D aSize);
@@ -50,14 +55,15 @@ namespace SceneRenderer
     void Init();
     void Destroy();
     
-    void Render(vk::CommandBuffer aCommandBuffer, SceneImageInfo& aImageInfo,const SceneObjectInfo& aObjectInfo);
+    void Render(vk::CommandBuffer aCommandBuffer, SceneImageInfo& aImageInfo, SceneObjectInfo& aObjectInfo);
 
     namespace Internal
     {
-        void Prepare(vk::CommandBuffer aCommandBuffer,const SceneObjectInfo& aObjectInfo);
+        void Prepare(vk::CommandBuffer aCommandBuffer,SceneObjectInfo& aObjectInfo);
         
         void RenderCubemap(vk::CommandBuffer aCommandBuffer,SceneImageInfo& aImageInfo,const SceneObjectInfo& aObjectInfo);
         void RenderForward(vk::CommandBuffer aCommandBuffer,SceneImageInfo& aImageInfo,const SceneObjectInfo& aObjectInfo);
+        void RenderId(vk::CommandBuffer aCommandBuffer,SceneImageInfo& aImageInfo,const SceneObjectInfo& aObjectInfo);
         void CopyToFinalImage(vk::CommandBuffer aCommandBuffer,SceneImageInfo& aImageInfo,const SceneObjectInfo& aObjectInfo);
     }
 }

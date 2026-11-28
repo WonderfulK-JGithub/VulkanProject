@@ -13,6 +13,7 @@ namespace Vulkan
 	{
 		Cubemap,
 		Forward,
+		IdSelection,
 		FullscreenSwapchain,
 		FullscreenOffscreen,
 		ImGui,

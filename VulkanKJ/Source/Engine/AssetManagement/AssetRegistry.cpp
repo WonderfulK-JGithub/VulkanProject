@@ -155,6 +155,19 @@ void Wonder::RegisterDefaultMaterials()
 	}
 	
 	{
+		Wonder::MaterialAsset idMaterial;
+		idMaterial.InitEngine(ID_MODEL_MATERIAL);
+		idMaterial.AccessVertexShaderName() = "shader.vert"_tgaid;
+		idMaterial.AccessFragmentShaderName() = "idShader.frag"_tgaid;
+		idMaterial.SetRenderStage(Vulkan::RenderStageType::IdSelection);
+		idMaterial.SetMaterialType(MaterialType::Mesh);
+		
+		idMaterial.Build();
+		
+		localMaterialRegistry.RegisterAssetCopy(idMaterial,ID_MODEL_MATERIAL,"ID_Model_Material");
+	}
+	
+	{
 		Wonder::MaterialAsset cubemapMaterial;
 		cubemapMaterial.InitEngine(TEST_CUBEMAP_MATERIAL);
 		cubemapMaterial.AccessVertexShaderName() = "skyShader.vert"_tgaid;

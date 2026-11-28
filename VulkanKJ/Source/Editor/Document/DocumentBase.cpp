@@ -3,6 +3,7 @@
 #include <imgui.h>
 #include <imgui_internal.h>
 
+
 #include "EditorGlobals.h"
 #include "AssetBrowser/ImGuiWidgetsEditor.h"
 
@@ -107,7 +108,7 @@ namespace Wonder
         }
     }
 
-    void DocumentBase::SetPanelInfo(int& aInfo) const
+    void DocumentBase::SetPanelInfo(Flags<PanelFlag>& aInfo) const
     {
         aInfo = 0;
         

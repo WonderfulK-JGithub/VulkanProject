@@ -9,6 +9,7 @@
 #include "Util/EditorViewport.h"
 #include "Util/LineGrid.h"
 #include "Util/ObjectSelection.h"
+#include "Util/TransformGizmo.h"
 
 namespace Wonder
 {
@@ -47,7 +48,7 @@ namespace Wonder
         void DisplayComponents();
         void DisplayAddComponent();
         
-        
+        void DisplayGizmoEdit();
         
         void RecreatePrefab() const;
         void PrepareRenderInfo();
@@ -56,6 +57,7 @@ namespace Wonder
         EditorViewport myEditorViewport;
         
         CameraController myCameraController;
+        Wonder::TransformGizmo myGizmo;
         LineGrid myLineGrid;
         
         ECS::ECSInstance myEcs;

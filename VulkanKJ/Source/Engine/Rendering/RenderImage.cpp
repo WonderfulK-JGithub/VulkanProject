@@ -11,7 +11,7 @@ namespace
     RenderImageId localIdCounter = 0;
 }
 
-void RenderImage::Init(uint32_t aWidth, uint32_t aHeight,vk::Format aImageFormat, bool aIsDepthImage)
+void RenderImage::Init(const uint32_t aWidth, const uint32_t aHeight, const vk::Format aImageFormat, const bool aIsDepthImage)
 {
     Engine& engine = Engine::GetInstance();
     Vulkan::ImageInput imageInput;
@@ -23,7 +23,7 @@ void RenderImage::Init(uint32_t aWidth, uint32_t aHeight,vk::Format aImageFormat
     imageInput.arrayCount       = 1;
     imageInput.tiling           = vk::ImageTiling::eOptimal;
     imageInput.usage            = (aIsDepthImage ? vk::ImageUsageFlagBits::eDepthStencilAttachment : vk::ImageUsageFlagBits::eColorAttachment) 
-    | vk::ImageUsageFlagBits::eSampled;
+    | vk::ImageUsageFlagBits::eSampled | vk::ImageUsageFlagBits::eTransferSrc;
     imageInput.memoryProperties = vk::MemoryPropertyFlagBits::eDeviceLocal;
     imageInput.flags            = vk::ImageCreateFlags();
     
@@ -37,6 +37,15 @@ void RenderImage::Init(uint32_t aWidth, uint32_t aHeight,vk::Format aImageFormat
         
         myIds.push_back(++localIdCounter);
         Vulkan::TextureDescriptor::GetInstance().AddRenderImage(myIds.back(),myImageViews.back());
+    }
+    
+    if (aImageFormat == vk::Format::eR32Uint)
+    {
+        myClearValue.color.int32[0] = 0xFFFFFFFF;
+    }
+    else
+    {
+        myClearValue = { std::array<float,4>{1.f,0.5f,0.25f,1.f} };
     }
     
     myImageLayouts.resize(engine.GetSwapchainFrames().size(),vk::ImageLayout::eUndefined);
@@ -56,6 +65,8 @@ void RenderImage::InitFromSwapchainImages(const std::vector<vk::Image>& aSwapcha
     }
     
     myImageLayouts.resize(engine.GetSwapchainFrames().size(),vk::ImageLayout::ePresentSrcKHR);// this should never be changed i think
+    
+    myClearValue = { std::array<float,4>{1.f,0.5f,0.25f,1.f} };
     
     myIsSwapchainImage = true;
     myIsInitialized = true;
@@ -95,7 +106,7 @@ void RenderImage::Destroy()
     myIsInitialized = false;
 }
 
-void RenderImage::TransitionToTarget(vk::CommandBuffer aCommandBuffer)
+void RenderImage::TransitionToTarget(const vk::CommandBuffer aCommandBuffer)
 {
     vk::ImageLayout targetImageLayout = myIsDepthImage ? vk::ImageLayout::eDepthStencilAttachmentOptimal : vk::ImageLayout::eColorAttachmentOptimal;
     uint32_t currentFrameIndex = Engine::GetInstance().GetCurrentSwapchainIndex();
@@ -113,7 +124,7 @@ void RenderImage::TransitionToTarget(vk::CommandBuffer aCommandBuffer)
     myImageLayouts[currentFrameIndex] = targetImageLayout;
 }
 
-void RenderImage::TransitionToResource(vk::CommandBuffer aCommandBuffer)
+void RenderImage::TransitionToResource(const vk::CommandBuffer aCommandBuffer)
 {
     uint32_t currentFrameIndex = Engine::GetInstance().GetCurrentSwapchainIndex();
     
@@ -128,6 +139,19 @@ void RenderImage::TransitionToResource(vk::CommandBuffer aCommandBuffer)
     }
     
     myImageLayouts[currentFrameIndex] = vk::ImageLayout::eShaderReadOnlyOptimal;
+}
+
+void RenderImage::TransitionToSource(vk::CommandBuffer aCommandBuffer)
+{
+    uint32_t currentFrameIndex = Engine::GetInstance().GetCurrentSwapchainIndex();
+    
+    if (myImageLayouts[currentFrameIndex] != vk::ImageLayout::eTransferSrcOptimal)
+    {
+        Vulkan::TransitionImageLayout(aCommandBuffer,myImages[currentFrameIndex],
+            myImageLayouts[currentFrameIndex],vk::ImageLayout::eTransferSrcOptimal,myIsDepthImage ? vk::ImageAspectFlagBits::eDepth : vk::ImageAspectFlagBits::eColor, 1);
+    }
+    
+    myImageLayouts[currentFrameIndex] = vk::ImageLayout::eTransferSrcOptimal;
 }
 
 void RenderImage::CreateImGuiDescriptorSets()
@@ -149,9 +173,19 @@ VkDescriptorSet RenderImage::GetImGuiDescriptorSet(const uint32_t aFrameNumber) 
     return myImGuiDescriptorSets[aFrameNumber];
 }
 
-uint32_t RenderImage::GetRenderImageId(uint32_t aFrameNumber) const
+uint32_t RenderImage::GetRenderImageId(const uint32_t aFrameNumber) const
 {
     return myIds[aFrameNumber];
+}
+
+vk::Image RenderImage::GetImage(const uint32_t aFrameNumber) const
+{
+    return myImages[aFrameNumber];
+}
+
+vk::ClearValue RenderImage::GetClearValue() const
+{
+    return myClearValue;
 }
 
 vk::ImageView RenderImage::GetImageView(const uint32_t aFrameNumber) const

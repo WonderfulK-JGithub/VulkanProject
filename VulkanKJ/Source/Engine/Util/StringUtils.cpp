@@ -62,7 +62,7 @@ namespace Goose::StringUtils
             return {};
         }
         
-        return aLine.substr(startPos + aBegin.length(), endPos - startPos);
+        return aLine.substr(startPos + aBegin.length(), endPos - startPos - aBegin.length());
     }
 
     void RemoveAll(std::string& aText, char aCharacter)

@@ -71,6 +71,7 @@ void WonderfulEditor::Init()
     MakeFileExtensionFunctions();
     
     Vulkan::Internal::LoadAllShaderNamesAndPaths();
+    ImGuizmo::AllowAxisFlip(false);
 }
 
 void WonderfulEditor::Update()

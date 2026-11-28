@@ -8,12 +8,12 @@ namespace VkInit
 {
 	std::unordered_map<Vulkan::RenderStageType, vk::RenderPass> renderPasses;
 
-    vk::AttachmentDescription MakeColorAttachment(vk::Format aSwapchainImageFormat, vk::AttachmentLoadOp aLoadOp, 
+    vk::AttachmentDescription MakeColorAttachment(vk::Format aColorFormat, vk::AttachmentLoadOp aLoadOp, 
         vk::ImageLayout aInitialLayout,vk::ImageLayout aFinalLayout)
     {
         vk::AttachmentDescription colorAttachment{};
         colorAttachment.flags = vk::AttachmentDescriptionFlags();
-        colorAttachment.format = aSwapchainImageFormat;
+        colorAttachment.format = aColorFormat;
         colorAttachment.samples = vk::SampleCountFlagBits::e1;
         colorAttachment.loadOp = aLoadOp;
         colorAttachment.storeOp = vk::AttachmentStoreOp::eStore;
@@ -25,13 +25,13 @@ namespace VkInit
         return colorAttachment;
     }
 
-    vk::AttachmentDescription MakeDepthAttachment(vk::Format aDepthFormat)
+    vk::AttachmentDescription MakeDepthAttachment(vk::Format aDepthFormat,vk::AttachmentLoadOp aLoadOp)
     {
         vk::AttachmentDescription depthAttachment{};
         depthAttachment.flags = vk::AttachmentDescriptionFlags();
         depthAttachment.format = aDepthFormat;
         depthAttachment.samples = vk::SampleCountFlagBits::e1;
-        depthAttachment.loadOp = vk::AttachmentLoadOp::eClear;
+        depthAttachment.loadOp = aLoadOp;
         depthAttachment.storeOp = vk::AttachmentStoreOp::eStore;
         depthAttachment.stencilLoadOp = vk::AttachmentLoadOp::eDontCare;
         depthAttachment.stencilStoreOp = vk::AttachmentStoreOp::eDontCare;
@@ -103,9 +103,17 @@ namespace VkInit
             std::vector< vk::AttachmentDescription> attachments;
             attachments.push_back(MakeColorAttachment(aSwapchainImageFormat, vk::AttachmentLoadOp::eDontCare, 
                 vk::ImageLayout::eUndefined,vk::ImageLayout::eColorAttachmentOptimal));
-            attachments.push_back(MakeDepthAttachment(aSwapchainDepthFormat));
+            attachments.push_back(MakeDepthAttachment(aSwapchainDepthFormat,vk::AttachmentLoadOp::eClear));
 
             renderPasses.insert({ Vulkan::RenderStageType::Forward,CreateRenderPass(aDevice,attachments,true) });
+        }
+        {
+            std::vector< vk::AttachmentDescription> attachments;
+            attachments.push_back(MakeColorAttachment(vk::Format::eR32Uint, vk::AttachmentLoadOp::eClear, 
+                vk::ImageLayout::eUndefined,vk::ImageLayout::eColorAttachmentOptimal));
+            attachments.push_back(MakeDepthAttachment(aSwapchainDepthFormat,vk::AttachmentLoadOp::eDontCare));
+
+            renderPasses.insert({ Vulkan::RenderStageType::IdSelection,CreateRenderPass(aDevice,attachments,true) });
         }
         
         {

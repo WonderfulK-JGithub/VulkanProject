@@ -14,12 +14,16 @@ public:
     
     void TransitionToTarget(vk::CommandBuffer aCommandBuffer);
     void TransitionToResource(vk::CommandBuffer aCommandBuffer);
+    void TransitionToSource(vk::CommandBuffer aCommandBuffer);
     
     void CreateImGuiDescriptorSets();
     
     vk::ImageView GetImageView(uint32_t aFrameNumber) const;
     VkDescriptorSet GetImGuiDescriptorSet(uint32_t aFrameNumber) const;
     uint32_t GetRenderImageId(uint32_t aFrameNumber) const;
+    vk::Image GetImage(uint32_t aFrameNumber) const;
+    
+    vk::ClearValue GetClearValue() const;
     
     bool IsDepthImage() const;
     bool IsInitialized() const;
@@ -34,6 +38,8 @@ private:
     std::vector<vk::ImageLayout> myImageLayouts;
     
     std::vector<RenderImageId> myIds;
+    
+    vk::ClearValue myClearValue;
     
     bool myIsDepthImage{};
     bool myIsSwapchainImage{};

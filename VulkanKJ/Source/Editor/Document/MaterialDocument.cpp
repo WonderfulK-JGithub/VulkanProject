@@ -42,7 +42,7 @@ void Wonder::MaterialDocument::Init(const Filepath& aFilePath)
     SceneRenderer::CreateSceneObjectInfo(mySceneObjectInfo);
     mySceneObjectInfo.cubemapMaterial = TEST_CUBEMAP_MATERIAL;
     
-    myCameraController.SetPosition(glm::vec3(0.0f, 1.0f, 5.0f));
+    myCameraController.SetPosition(glm::vec3(0.0f, 1.0f, -5.0f));
 }
 
 void Wonder::MaterialDocument::Update([[maybe_unused]] float aDeltaTime)
@@ -54,14 +54,16 @@ void Wonder::MaterialDocument::Update([[maybe_unused]] float aDeltaTime)
         return;
     }
     
-    myCameraController.Update();
+    myCameraController.Update(myPanelInfos[static_cast<uint32_t>(PanelNames::Viewport)] & PanelFlag_Hovered);
     myLineGrid.MakeLines(glm::xyz(myCameraController.GetTransform()[3]),10);
     
     ImGui::Begin(myPanelNames[static_cast<uint32_t>(PanelNames::Properties)].c_str(),nullptr,myWindowFlags);
+    SetPanelInfo(myPanelInfos[static_cast<uint32_t>(PanelNames::Properties)]);
     DisplayProperties();
     ImGui::End();
     
     ImGui::Begin(myPanelNames[static_cast<uint32_t>(PanelNames::Viewport)].c_str(),nullptr,myWindowFlags);
+    SetPanelInfo(myPanelInfos[static_cast<uint32_t>(PanelNames::Viewport)]);
     RenderMaterial();
     ImGui::End();
 }
@@ -278,7 +280,7 @@ void Wonder::MaterialDocument::RenderMaterial()
     VkInit::ModelInstance modelInstance;
     modelInstance.transform = glm::mat4x4(1.f);
     mySceneObjectInfo.instances.AddInstance(myEditMaterialId,
-        GetModelRegistry().AccessAssetFromID(DEFAULT_SPHERE_MODEL).GetMeshes()[0].id,modelInstance);
+        GetModelRegistry().AccessAssetFromID(DEFAULT_SPHERE_MODEL).GetMeshes()[0].id,modelInstance,{});
     
     myEditorViewport.RenderViewport(mySceneObjectInfo);
 }

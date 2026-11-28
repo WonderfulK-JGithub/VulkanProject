@@ -3,15 +3,16 @@
 #include <Util/StringRegistry.h>
 #include <Util/FileManagement/FileTypes.h>
 #include <imgui/imgui.h>
+#include <Util/Flags.h>
 
 namespace Wonder
 {
     enum PanelFlag
     {
-        PanelFlag_Hovered = 1,
-        PanelFlag_Focused = 1 << 1,
-        PanelFlag_Visible = 1 << 2,
-        PanelFlag_Hoverable = 1 << 3,
+        PanelFlag_Hovered = BIT(0),
+        PanelFlag_Focused = BIT(1),
+        PanelFlag_Visible = BIT(2),
+        PanelFlag_Hoverable = BIT(3),
     };
     
     class DocumentBase
@@ -34,17 +35,16 @@ namespace Wonder
         void BaseUpdate();
 
         bool IsVisible() const;
-
     
         void DisplayClosePopUp();
-        void SetPanelInfo(int& aInfo) const;
+        void SetPanelInfo(Flags<PanelFlag>& aInfo) const;
 
         static constexpr const char* CLOSE_DOCUMENT_POPUP = "Close document?";
     
         CommandManager myCommandManager;
         
         std::vector<std::string> myPanelNames;
-        std::vector<int> myPanelInfos;
+        std::vector<Flags<PanelFlag>> myPanelInfos;
 
         Tga::StringId myImGuiName;
         Filepath myFilePath;

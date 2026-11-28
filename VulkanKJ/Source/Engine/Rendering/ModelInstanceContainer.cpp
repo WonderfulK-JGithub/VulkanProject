@@ -1,6 +1,7 @@
 #include "ModelInstanceContainer.h"
 
-void Wonder::ModelInstanceContainer::AddInstance(MaterialId aMaterialId, uint16_t aMeshIndex, const VkInit::ModelInstance& aInstance)
+void Wonder::ModelInstanceContainer::AddInstance(const MaterialId aMaterialId, const uint16_t aMeshIndex, 
+    const VkInit::ModelInstance& aInstance,ECS::EntityID aEntityID)
 {
     BatchId batchId = {GetMaterialRegistry().GetIndexFromID(aMaterialId),aMeshIndex};
     
@@ -8,11 +9,13 @@ void Wonder::ModelInstanceContainer::AddInstance(MaterialId aMaterialId, uint16_
     
     if (instanceVector == nullptr)
     {
-        myInstances.insert_or_assign(batchId,std::vector<VkInit::ModelInstance>{aInstance});
+        myInstances.insert_or_assign(batchId,{.instances = std::vector<VkInit::ModelInstance>{aInstance},
+            .entities = std::vector<ECS::EntityID>{aEntityID}});
     }
     else
     {
-        instanceVector->push_back(aInstance);
+        instanceVector->instances.push_back(aInstance);
+        instanceVector->entities.push_back(aEntityID);
     }
 }
 
@@ -20,11 +23,12 @@ void Wonder::ModelInstanceContainer::ClearInstances()
 {
     for (uint32_t i = 0; i < myInstances.size(); ++i)
     {
-        myInstances.data()[i].clear();
+        myInstances.data()[i].instances.clear();
+        myInstances.data()[i].entities.clear();
     }
 }
 
-const Goose::MappedVector<Wonder::BatchId, std::vector<VkInit::ModelInstance>>& Wonder::ModelInstanceContainer::GetInstances() const
+const Goose::MappedVector<Wonder::BatchId, Wonder::BatchGroup>& Wonder::ModelInstanceContainer::GetInstances() const
 {
     return myInstances;
 }

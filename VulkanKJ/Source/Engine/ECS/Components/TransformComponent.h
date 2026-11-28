@@ -5,6 +5,7 @@
 #include <glm/vec3.hpp>
 
 #include "Math/MatrixUtil.h"
+#include "Math/QuaternionUtil.h"
 
 namespace Goose
 {
@@ -58,4 +59,15 @@ namespace Goose
         glm::quat rotation{ };
         glm::vec3 scale{1.f,1.f,1.f};
     };
+    
+    inline void ReCalculateTRS(TransformTRS& aTrs, const TransformComponent& aMatrix, const TransformComponent& aParentTransform)
+    {
+        const TransformComponent newLocalTransform = glm::inverse(glm::mat4x4(aParentTransform)) * glm::mat4x4(aMatrix);
+        
+        aTrs.translation = newLocalTransform.position;
+        aTrs.scale = newLocalTransform.scale;
+        
+        //aTrs.rotation = glm::degrees(glm::eulerAngles(newLocalTransform.rotation));
+        aTrs.rotation = Wonder::GetAppropriateEulerAngles(newLocalTransform.rotation,aTrs.rotation);
+    }
 }

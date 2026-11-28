@@ -32,4 +32,15 @@ namespace Wonder
             glm::make_vec3(aMatrix[2]) / aScale.z,
         });
     }
+    
+    inline glm::vec3 GetScale(const glm::mat4x4& aMatrix)
+    {
+        glm::vec3 scale;
+        
+        scale.x = glm::length(aMatrix[0]);
+        scale.y = glm::length(aMatrix[1]);
+        scale.z = glm::length(aMatrix[2]);
+        
+        return scale;
+    }
 }

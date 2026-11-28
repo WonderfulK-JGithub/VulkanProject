@@ -12,7 +12,9 @@
 #include <ECS/Reflection/ComponentType.h>
 #include <ID/IdFunctions.h>
 #include <Input/KeyboardInput.h>
+#include <Input/MouseInput.h>
 #include <Math/Color.h>
+#include <Math/Conversions.h>
 #include <Util/ImGuiColor.h>
 #include <Util/PostMaster/PostMaster.h>
 #include <Util/PostMaster/EventTypes.h>
@@ -39,7 +41,7 @@ void Wonder::PrefabDocument::Init(const Filepath& aFilePath)
 	SceneRenderer::CreateSceneObjectInfo(mySceneObjectInfo);
 	mySceneObjectInfo.cubemapMaterial = TEST_CUBEMAP_MATERIAL;
     
-	myCameraController.SetPosition(glm::vec3(0.0f, 1.0f, 5.0f));
+	myCameraController.SetPosition(glm::vec3(0.0f, 1.0f, -5.0f));
 	
 	myEditPrefab = GetPrefabRegistry().AccessAssetFromID(myId);
 	myReferencePrefab = myEditPrefab;
@@ -63,16 +65,34 @@ void Wonder::PrefabDocument::Update([[maybe_unused]] float aDeltaTime)
 	
 	myClearSelectionOnClick = (ImGui::GetIO().KeyCtrl || ImGui::GetIO().KeyShift) == false;
 	
-	myCameraController.Update();
+	if (MouseInput::IsButtonPressed(MouseInput::MouseButton::Left) && 
+		myPanelInfos[static_cast<uint32_t>(PanelNames::Viewport)] & PanelFlag_Hovered)
+	{
+		ECS::Entity clickedEntity =  myEditorViewport.GetSelectedEntity(mySceneObjectInfo);
+		
+		if (myClearSelectionOnClick)
+		{
+			mySelection.ClearSelection();
+		}
+		
+		if (clickedEntity.IsValid())
+		{
+			mySelection.AddToSelection({myPrefabHeadEntityId,clickedEntity.GetPrefabObjectId()});
+		}
+	}
+	
+	myCameraController.Update(myPanelInfos[static_cast<uint32_t>(PanelNames::Viewport)] & PanelFlag_Hovered);
 	myLineGrid.MakeLines(glm::xyz(myCameraController.GetTransform()[3]),10);
 	
 	ImGui::Begin(myPanelNames[static_cast<uint32_t>(PanelNames::Viewport)].c_str(),nullptr,myWindowFlags);
 	SetPanelInfo(myPanelInfos[static_cast<uint32_t>(PanelNames::Viewport)]);
+	myGizmo.DisplaySettingsEdit();
         
 	myEditorViewport.ResizeCheck();
 	myCameraController.SetProjection(myEditorViewport.GetViewportSize().x,myEditorViewport.GetViewportSize().y);
 	PrepareRenderInfo();
 	myEditorViewport.RenderViewport(mySceneObjectInfo);
+	DisplayGizmoEdit();
 	
 	ImGui::End();
     	
@@ -89,6 +109,13 @@ void Wonder::PrefabDocument::Update([[maybe_unused]] float aDeltaTime)
 	DisplayAddComponent();
 	ImGui::End();
 	
+	if (ImGui::GetIO().WantTextInput == false)
+	{
+		myGizmo.SettingsInputUpdate();
+	}
+	
+	
+	
 	if (KeyboardInput::IsKeyDown(KeyboardInput::Keycode::Control) && KeyboardInput::IsKeyPressed(KeyboardInput::Keycode::Z))
 	{
 		if (KeyboardInput::IsKeyDown(KeyboardInput::Keycode::Shift))
@@ -99,6 +126,11 @@ void Wonder::PrefabDocument::Update([[maybe_unused]] float aDeltaTime)
 		{
 			myCommandManager.Undo();
 		}
+	}
+	
+	if (KeyboardInput::IsKeyPressed(KeyboardInput::Keycode::F))
+	{
+		myCameraController.SetFocusPoint(mySelection.GetCenterPosition());
 	}
 	
 	if (KeyboardInput::IsKeyPressed(KeyboardInput::Keycode::Delete))
@@ -241,7 +273,7 @@ void Wonder::PrefabDocument::DisplayHierarchy()
 	DisplayHierarchyObject(myEditPrefab.GetHeadObjectId());
 	
 	if (ImGui::IsMouseClicked(ImGuiMouseButton_Left) && myAnyHierarchyObjectHovered == false && myClearSelectionOnClick &&
-		(myPanelInfos[static_cast<int>(PanelNames::Hierarchy)] & PanelFlag_Hovered) != 0u)
+		(myPanelInfos[static_cast<int>(PanelNames::Hierarchy)] & PanelFlag_Hovered))
 	{
 		mySelection.ClearSelection();
 	}
@@ -884,6 +916,97 @@ void Wonder::PrefabDocument::DisplayAddComponent()
 	}
 }
 
+void Wonder::PrefabDocument::DisplayGizmoEdit()
+{
+	if (mySelection.IsEmpty())
+	{
+		return;
+	}
+	
+	glm::mat4x4 gizmoTransform = glm::identity<glm::mat4x4>();
+	
+	const Goose::TransformComponent& frontTransform = *ECS::GetEntityFromReference(mySelection.GetSelection()[0]).GetTransform();
+	
+	if (myGizmo.AccessCurrentOperation() == ImGuizmo::OPERATION::SCALE)
+	{
+		gizmoTransform = glm::scale(glm::identity<glm::mat4x4>(),frontTransform.scale);
+	}
+	else if (myGizmo.AccessCurrentOperation() == ImGuizmo::OPERATION::ROTATE)
+	{
+		if (myGizmo.AccessCurrentMode() == ImGuizmo::MODE::LOCAL)
+		{
+			gizmoTransform = glm::toMat4(frontTransform.rotation);
+		}
+		else
+		{
+			gizmoTransform = glm::identity<glm::mat4x4>();
+		}
+	}
+	else
+	{
+		gizmoTransform = frontTransform;
+	}
+	
+	glm::vec3 centerPos = mySelection.GetCenterPosition();
+	
+	if (myGizmo.AccessCurrentMode() == ImGuizmo::MODE::LOCAL)
+	{
+		centerPos = frontTransform.position;
+	}
+	
+	AccessPosition(gizmoTransform) = centerPos;
+	
+	glm::mat4x4 output;
+	
+	auto& topSelection = mySelection.GetTopObjects();
+	auto& prefabObjects = myEditPrefab.AccessPrefabObjects();
+	
+	if (myGizmo.DrawAndApply(myCameraController.GetCameraData(),gizmoTransform,output,ToGlm(myEditorViewport.GetViewportPosition()),
+		ToGlm(myEditorViewport.GetViewportSize())))
+	{
+		myGizmo.StartIfNotStarted();
+
+		for (uint32_t i = 0; i < topSelection.size(); ++i)
+		{
+			auto& selection = topSelection[i];
+			PrefabObjectData& prefabObject = prefabObjects.at(selection.prefabObjectId);
+			ECS::Entity selectedEntity = ECS::GetEntityFromReference(mySelection.GetSelection()[i]);
+			glm::mat4x4 objectTransform = *selectedEntity.GetTransform();
+
+			if (myGizmo.AccessCurrentOperation() == ImGuizmo::SCALE)
+			{
+				glm::vec3 position = objectTransform[3];
+				AccessPosition(objectTransform) = glm::vec3{};
+				objectTransform *= glm::scale(glm::identity<glm::mat4x4>(),GetScale(output)); //.ApplyTransform(Tga::Matrix4x4f::CreateFromScale(.GetScale()));
+				AccessPosition(objectTransform) = position;
+				*selectedEntity.GetTransform() = objectTransform;
+			}
+			else
+			{
+				AccessPosition(objectTransform) -= centerPos;
+				glm::mat4x4 t = output * objectTransform;
+				AccessPosition(t) += centerPos;
+				*selectedEntity.GetTransform() = t;
+			}
+
+			const ECS::EntityID parentId = selectedEntity.GetParentId();
+			Goose::ReCalculateTRS(prefabObject.localTransform,*selectedEntity.GetTransform(),
+				parentId == ECS::INVALID_ENTITY ? Goose::TransformComponent(glm::identity<glm::mat4x4>()) : *ECS::Entity(parentId).GetTransform());
+
+			ECS::Entity::ParentUpdate(selectedEntity.GetID());
+		}
+		
+		
+	}
+	
+	if (myGizmo.IsDone())
+	{
+		myGizmo.StopAndGetReference();
+		
+		MakeUpdateCommand();
+	}
+}
+
 void Wonder::PrefabDocument::RecreatePrefab() const
 {
 	ECS::DeleteEntity(myPrefabHeadEntityId);
@@ -900,7 +1023,7 @@ void Wonder::PrefabDocument::PrepareRenderInfo()
 	mySceneObjectInfo.instances.ClearInstances();
 	
 	ECS::View<Goose::TransformComponent, ModelComponent> view;
-	view.ForEachRegistry([&](const size_t aCount, const Goose::TransformComponent* aTransforms, 
+	view.ForEachRegistry([&](const size_t aCount,const ECS::Entity* aEntities, const Goose::TransformComponent* aTransforms, 
 		const ModelComponent* aModels)
 	{
 		for (uint32_t i = 0; i < aCount; ++i)
@@ -917,7 +1040,8 @@ void Wonder::PrefabDocument::PrepareRenderInfo()
 
 				for (uint32_t meshIndex = 0; meshIndex < modelAsset.GetMeshes().size(); ++meshIndex)
 				{
-					mySceneObjectInfo.instances.AddInstance(modelComponent.materialId,modelAsset.GetMeshes()[meshIndex].id,modelInstance);
+					mySceneObjectInfo.instances.AddInstance(modelComponent.materialId,modelAsset.GetMeshes()[meshIndex].id,modelInstance,
+						aEntities[i].GetID());
 				}
 			}
 		}

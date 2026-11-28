@@ -16,6 +16,8 @@ namespace Wonder
         
         const Goose::VectorSet<ECS::EntityReference>& GetSelection() const;
         const Goose::VectorSet<ECS::EntityReference>& GetTopObjects() const;
+        
+        glm::vec3 GetCenterPosition() const;
     private:
         
         void AddedChildRecursion(ECS::EntityID aEntityId,ECS::EntityID aHeadId);

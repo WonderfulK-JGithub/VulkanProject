@@ -3,6 +3,7 @@
 #include <array>
 
 #include "imgui_impl_glfw.h"
+#include "Util/Logging/Logging.h"
 
 namespace MouseInput
 {
@@ -16,6 +17,7 @@ namespace MouseInput
     
     static glm::i64vec2 localPendingScroll;
     static glm::i64vec2 localCurrentScroll;
+    static glm::i64vec2 localCurrentDeltaScroll;
     
     void MouseInputCallback([[maybe_unused]] GLFWwindow* aWindow, const int aButton, const int aAction,[[maybe_unused]] int aMods)
     {
@@ -39,7 +41,7 @@ namespace MouseInput
 
     void ScrollCallback([[maybe_unused]]GLFWwindow* aWindow, const double aX, const double aY)
     {
-        localPendingScroll = glm::i64vec2(aX, aY);
+        localPendingScroll += glm::i64vec2(aX, aY);
         ImGui_ImplGlfw_ScrollCallback(aWindow, aX, aY);
     }
 
@@ -51,6 +53,7 @@ namespace MouseInput
         localCurrentDeltaPosition = localPendingPosition - localCurrentPosition;
         localCurrentPosition = localPendingPosition;
         
+        localCurrentDeltaScroll = localPendingScroll - localCurrentScroll;
         localCurrentScroll = localPendingScroll;
     }
 
@@ -92,6 +95,11 @@ namespace MouseInput
     float GetScroll()
     {
         return static_cast<float>(localCurrentScroll.y);
+    }
+
+    float GetScrollDelta()
+    {
+        return static_cast<float>(localCurrentDeltaScroll.y);
     }
 }
 

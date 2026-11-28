@@ -61,8 +61,7 @@ void RenderStage::StartRenderPass(vk::CommandBuffer aCommandBuffer, vk::RenderPa
         }
         else
         {
-            vk::ClearValue clearColor = { std::array<float,4>{1.f,0.5f,0.25f,1.f} };
-            clearValues.push_back(clearColor);
+            clearValues.push_back(renderImage->GetClearValue());
         }
     }
     

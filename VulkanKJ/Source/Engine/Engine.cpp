@@ -506,17 +506,17 @@ void Engine::RenderScene(VkScene* aScene)
 				case VkScene::MeshType::Triangle:
 					mySceneObjectInfo.instances.AddInstance(Wonder::TEST_MATERIAL_1, 
 					Wonder::GetModelRegistry().AccessAssetFromID(Wonder::TRIANGLE_MODEL).GetMeshes().front().id,
-					{glm::translate(glm::mat4(1.f), position)});
+					{glm::translate(glm::mat4(1.f), position)},{});
 					break;
 				case VkScene::MeshType::Square:
 					mySceneObjectInfo.instances.AddInstance(Wonder::TEST_MATERIAL_2, 
 					Wonder::GetModelRegistry().AccessAssetFromID(Wonder::SQUARE_MODEL).GetMeshes().front().id,
-					{glm::translate(glm::mat4(1.f), position)});
+					{glm::translate(glm::mat4(1.f), position)},{});
 					break;
 				case VkScene::MeshType::Obj:
 					mySceneObjectInfo.instances.AddInstance(Wonder::TEST_MATERIAL_3, 
 					Wonder::GetModelRegistry().AccessAssetFromID(Wonder::TEST_OBJ_MODEL).GetMeshes().front().id,
-					{glm::translate(glm::mat4(1.f), position)});
+					{glm::translate(glm::mat4(1.f), position)},{});
 					break;
 			}
 		}

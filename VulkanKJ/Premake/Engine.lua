@@ -37,6 +37,10 @@ includedirs {
 		"shaderc_shared",
 	}
 
+	defines {
+			"GLM_FORCE_LEFT_HANDED",
+	}
+
 	libdirs { dirs.lib }
 	files {
 		dirs.engine .. "**.h",
@@ -58,6 +62,9 @@ includedirs {
 		dirs.external .. "imgui/imgui_impl_glfw.h",
 		dirs.external .. "imgui/imgui_impl_vulkan.cpp",
 		dirs.external .. "imgui/imgui_impl_vulkan.h",
+
+		dirs.external .. "imguizmo/**.h",
+		dirs.external .. "imguizmo/**.cpp",
 	}
 
 	enableunitybuild "On"

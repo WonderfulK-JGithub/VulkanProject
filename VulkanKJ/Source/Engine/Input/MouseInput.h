@@ -26,4 +26,5 @@ namespace MouseInput
     
     glm::vec2 GetPosition();
     float GetScroll();
+    float GetScrollDelta();
 }

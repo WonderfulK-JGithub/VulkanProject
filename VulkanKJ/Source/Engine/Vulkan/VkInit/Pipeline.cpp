@@ -40,7 +40,7 @@ vk::Pipeline VkInit::MakeGraphicsPipeline(const GraphicsPipelineInBundle& aSpeci
     depthInfo.flags = vk::PipelineDepthStencilStateCreateFlags();
     depthInfo.depthTestEnable = true;
     depthInfo.depthWriteEnable = true;
-    depthInfo.depthCompareOp = vk::CompareOp::eLess;
+    depthInfo.depthCompareOp = vk::CompareOp::eLessOrEqual;
     depthInfo.depthBoundsTestEnable = false;
     depthInfo.stencilTestEnable = false;
     pipelineInfo.pDepthStencilState = &depthInfo;

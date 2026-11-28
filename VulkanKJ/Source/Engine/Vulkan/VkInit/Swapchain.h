@@ -8,6 +8,8 @@
 #include <unordered_map>
 #include "RenderPass.h"
 
+#pragma warning(disable : 4324)
+
 namespace VkInit
 {
 	struct SwapchainSupportDetails
@@ -27,10 +29,17 @@ namespace VkInit
 		glm::vec4 forward;
 	};
 
-	struct ModelInstance
+	struct alignas(16) ModelInstance
 	{
 		glm::mat4 transform;
+		uint32_t selected{};
+		uint32_t padding[3];
 	};
+	
+	static_assert(sizeof(glm::mat4) == 64);
+	static_assert(sizeof(ModelInstance) == 80);
+	static_assert(alignof(ModelInstance) == 16);
+	static_assert(offsetof(ModelInstance, selected) == 64);
 
 	struct SwapchainFrame
 	{

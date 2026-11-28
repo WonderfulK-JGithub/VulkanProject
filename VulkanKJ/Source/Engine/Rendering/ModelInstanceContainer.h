@@ -1,5 +1,6 @@
 #pragma once
 #include "AssetManagement/AssetRegistry.h"
+#include "ECS/Defines.h"
 #include "Vulkan/VkMesh.h"
 #include "Util/Container/MappedVector.hpp"
 #include "Vulkan/VkInit/Swapchain.h"
@@ -31,19 +32,25 @@ namespace Wonder
 {
 	class MaterialAsset;
 	
+	struct BatchGroup
+	{
+		std::vector<VkInit::ModelInstance> instances;
+		std::vector<ECS::EntityID> entities;
+	};
+	
 	class ModelInstanceContainer
 	{
 	public:
-		void AddInstance(MaterialId aMaterialId, Vulkan::MeshId aMeshId, const VkInit::ModelInstance& aInstance);
+		void AddInstance(MaterialId aMaterialId, Vulkan::MeshId aMeshId, const VkInit::ModelInstance& aInstance,ECS::EntityID aEntityID);
 
 		void ClearInstances();
 
-		const Goose::MappedVector<BatchId,std::vector<VkInit::ModelInstance>>& GetInstances() const;
+		const Goose::MappedVector<BatchId,BatchGroup>& GetInstances() const;
 
 		void Reset();
 
 	private:
-		Goose::MappedVector<BatchId,std::vector<VkInit::ModelInstance>> myInstances;
+		Goose::MappedVector<BatchId,BatchGroup> myInstances;
 	};
 	
 	

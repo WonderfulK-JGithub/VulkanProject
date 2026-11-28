@@ -28,7 +28,7 @@ void Wonder::ModelDocument::Init(const Filepath& aFilePath)
     
     mySceneObjectInfo.instances.AddInstance(Wonder::TEST_MATERIAL_1, 
                     Wonder::GetModelRegistry().AccessAssetFromID(myModelId).GetMeshes().front().id,
-                    {glm::mat4(1.f)});
+                    {glm::mat4(1.f)},{});
     
     myCameraController.SetPosition(glm::vec3(0.0f, 1.0f, 5.0f));
 }
@@ -41,7 +41,7 @@ void Wonder::ModelDocument::Update([[maybe_unused]] float aDeltaTime)
     {
         return;
     }
-    myCameraController.Update();
+    myCameraController.Update(myPanelInfos[static_cast<uint32_t>(PanelNames::Image)] & PanelFlag_Hovered);
     myLineGrid.MakeLines(glm::xyz(myCameraController.GetTransform()[3]),10);
     
     ImGui::Begin(myPanelNames[static_cast<uint32_t>(PanelNames::Image)].c_str(),nullptr,myWindowFlags);

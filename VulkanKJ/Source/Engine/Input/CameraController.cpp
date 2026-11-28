@@ -19,16 +19,16 @@ void CameraController::SetProjection(const float aWidth,const float aHeight)
             static_cast<float>(aWidth) / static_cast<float>(aHeight),
             0.001f,
             100.f);
-    myProjection[1][1] *= -1.f;
+    //myProjection[1][1] *= -1.f;
 }
 
-void CameraController::Update()
+void CameraController::Update(bool aHovered)
 {
     float deltaTime = Engine::GetInstance().GetDeltaTime();
     if (MouseInput::IsButtonDown(MouseInput::MouseButton::Right))
     {
-        myRotation.x -= MouseInput::GetDeltaY() * 0.01f;
-        myRotation.y -= MouseInput::GetDeltaX() * 0.01f;
+        myRotation.x += MouseInput::GetDeltaY() * 0.01f;
+        myRotation.y += MouseInput::GetDeltaX() * 0.01f;
         
         float right = (KeyboardInput::IsKeyDown(KeyboardInput::Keycode::D) ? 1.0f : 0.0f) - 
             (KeyboardInput::IsKeyDown(KeyboardInput::Keycode::A) ? 1.0f : 0.0f);
@@ -45,23 +45,54 @@ void CameraController::Update()
         
         myPosition += right * myTransform[0] * speed;
         myPosition += up * myTransform[1] * speed;
-        myPosition += -forward * myTransform[2] * speed;
+        myPosition += forward * myTransform[2] * speed;
     }
     
-    myTransform[3] = glm::vec4(glm::lerp(xyz(myTransform[3]),myPosition,deltaTime * 5.f),1.f);
+    if (aHovered)
+    {
+        if (MouseInput::GetScrollDelta() != 0.0f)
+        {
+            const glm::vec3 focusPoint = myPosition + make_vec3(myTransform[2] * myFocusDistance);
+            
+            myFocusDistance -= MouseInput::GetScrollDelta();
+            myFocusDistance = std::clamp(myFocusDistance, 0.0f, 1000.0f);
+            
+            SetFocusPoint(focusPoint);
+        }
+    }
+    
+    
+    float lerpTime = std::min(deltaTime * 5.f,1.f);
+    
+    myTransform[3] = glm::vec4(glm::lerp(xyz(myTransform[3]),myPosition,lerpTime),1.f);
+    
+    const glm::mat4 viewMatrix = GetView();
+    
+    myCameraData.view = glm::inverse(myTransform);
+    myCameraData.projection = myProjection;
+    myCameraData.viewProjection = myProjection * viewMatrix;
+
+    myCameraData.right = myTransform[0];
+    myCameraData.up = myTransform[1];
+    myCameraData.forward = myTransform[2];
+}
+
+void CameraController::SetFocusPoint(const glm::vec3 aPoint)
+{
+    myPosition = aPoint - make_vec3(myTransform[2] * myFocusDistance);
 }
 
 void CameraController::SetSceneCameraInfo(SceneRenderer::SceneObjectInfo& aSceneObjectInfo) const
 {
-    const glm::mat4 viewMatrix = GetView();
-    
-    aSceneObjectInfo.cameraData.view = viewMatrix;
+    glm::mat4x4 bruh = myTransform;
+    //bruh[3].z *= -1.f;
+    aSceneObjectInfo.cameraData.view = glm::inverse(bruh);
     aSceneObjectInfo.cameraData.projection = myProjection;
-    aSceneObjectInfo.cameraData.viewProjection = myProjection * viewMatrix;
+    aSceneObjectInfo.cameraData.viewProjection = myProjection * aSceneObjectInfo.cameraData.view;
 
     aSceneObjectInfo.cameraData.right = myTransform[0];
     aSceneObjectInfo.cameraData.up = myTransform[1];
-    aSceneObjectInfo.cameraData.forward = -myTransform[2];
+    aSceneObjectInfo.cameraData.forward = myTransform[2];
 }
 
 glm::mat4x4 CameraController::GetView() const
@@ -77,4 +108,9 @@ const glm::mat4x4& CameraController::GetProjection() const
 const glm::mat4x4& CameraController::GetTransform() const
 {
     return myTransform;
+}
+
+VkInit::CameraData& CameraController::GetCameraData()
+{
+    return myCameraData;
 }
