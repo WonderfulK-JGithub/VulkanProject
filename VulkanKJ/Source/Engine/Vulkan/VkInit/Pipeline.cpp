@@ -36,13 +36,7 @@ vk::Pipeline VkInit::MakeGraphicsPipeline(const GraphicsPipelineInBundle& aSpeci
     pipelineInfo.stageCount = static_cast<uint32_t>(shaderStages.size());
     pipelineInfo.pStages    = shaderStages.data();
 
-    vk::PipelineDepthStencilStateCreateInfo depthInfo{};
-    depthInfo.flags = vk::PipelineDepthStencilStateCreateFlags();
-    depthInfo.depthTestEnable = true;
-    depthInfo.depthWriteEnable = true;
-    depthInfo.depthCompareOp = vk::CompareOp::eLessOrEqual;
-    depthInfo.depthBoundsTestEnable = false;
-    depthInfo.stencilTestEnable = false;
+    vk::PipelineDepthStencilStateCreateInfo depthInfo = GetDepthStencilInfo(aSpecification.depthStencilType);
     pipelineInfo.pDepthStencilState = &depthInfo;
 
     vk::PipelineMultisampleStateCreateInfo multisamplingInfo = MakeMultisampleInfo();

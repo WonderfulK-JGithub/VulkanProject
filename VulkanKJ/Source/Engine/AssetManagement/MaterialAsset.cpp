@@ -227,6 +227,11 @@ std::vector<Wonder::PushConstantProperty>& Wonder::MaterialAsset::AccessPushCons
     return myPushConstants;
 }
 
+Vulkan::DepthStencilType& Wonder::MaterialAsset::AccessDepthStencilType()
+{
+    return myDepthStencilType;
+}
+
 Wonder::MaterialType Wonder::MaterialAsset::GetMaterialType() const
 {
     return myMaterialType;
@@ -344,6 +349,7 @@ void Wonder::MaterialAsset::BuildOrRebuildGraphicsPipeline(const Vulkan::Resolut
     specification.colorFormat = Engine::GetInstance().GetSwapchainColorFormat();
     specification.depthFormat = Engine::GetInstance().GetSwapchainDepthFormat();
     specification.stage = myRenderStage;
+    specification.depthStencilType = myDepthStencilType;
 
     switch (myMaterialType)
     {

@@ -169,7 +169,8 @@ void Vulkan::TextureDescriptor::UpdateDescriptorSet()
     uint64_t descriptorCount = myIdToView.size() + myRenderImageIdToView.size();
     imageInfos.resize(descriptorCount);
 
-    const vk::Sampler sampler = Vulkan::GetSampler(Vulkan::SamplerType::BilinearRepeat);
+    const vk::Sampler repeatSampler = Vulkan::GetSampler(Vulkan::SamplerType::BilinearRepeat);
+    const vk::Sampler clampSampler = Vulkan::GetSampler(Vulkan::SamplerType::BilinearClamp);
     
     uint32_t i = 0;
     for (; i < myIdToView.size(); ++i)
@@ -178,7 +179,7 @@ void Vulkan::TextureDescriptor::UpdateDescriptorSet()
         
         imageInfos[i].imageView = myIdToView.data()[i];
         imageInfos[i].imageLayout = vk::ImageLayout::eShaderReadOnlyOptimal;
-        imageInfos[i].sampler = sampler;
+        imageInfos[i].sampler = repeatSampler;
     }
     
     for (uint32_t j = 0; j < myRenderImageIdToView.size(); ++j)
@@ -188,7 +189,7 @@ void Vulkan::TextureDescriptor::UpdateDescriptorSet()
         
         imageInfos[index].imageView = myRenderImageIdToView.data()[j];
         imageInfos[index].imageLayout = vk::ImageLayout::eShaderReadOnlyOptimal;
-        imageInfos[index].sampler = sampler;
+        imageInfos[index].sampler = clampSampler;
     }
     
     std::vector<vk::DescriptorImageInfo> cubemapImageInfos;
@@ -200,7 +201,7 @@ void Vulkan::TextureDescriptor::UpdateDescriptorSet()
         
         cubemapImageInfos[j].imageView = myCubemapIdToView.data()[j];
         cubemapImageInfos[j].imageLayout = vk::ImageLayout::eShaderReadOnlyOptimal;
-        cubemapImageInfos[j].sampler = sampler;
+        cubemapImageInfos[j].sampler = repeatSampler;
     }
     
     std::array<vk::WriteDescriptorSet,2> descriptorWrites;

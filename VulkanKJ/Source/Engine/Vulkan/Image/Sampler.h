@@ -6,6 +6,7 @@ namespace Vulkan
     enum class SamplerType : uint32_t
     {
         BilinearRepeat,
+        BilinearClamp,
         Count
     };
     

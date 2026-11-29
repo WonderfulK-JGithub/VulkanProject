@@ -41,7 +41,7 @@ void RenderImage::Init(const uint32_t aWidth, const uint32_t aHeight, const vk::
     
     if (aImageFormat == vk::Format::eR32Uint)
     {
-        myClearValue.color.int32[0] = 0xFFFFFFFF;
+        myClearValue.color.int32[0] = 0x00000000;
     }
     else
     {

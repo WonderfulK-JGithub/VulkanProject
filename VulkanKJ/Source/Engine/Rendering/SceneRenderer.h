@@ -22,6 +22,7 @@ namespace SceneRenderer
         RenderStage cubemapStage;
         RenderStage forwardStage;
         RenderStage idStage;
+        RenderStage selectionStage;
         RenderStage copyStage;
         
         Vulkan::ResolutionId resolutionId{};
@@ -64,6 +65,7 @@ namespace SceneRenderer
         void RenderCubemap(vk::CommandBuffer aCommandBuffer,SceneImageInfo& aImageInfo,const SceneObjectInfo& aObjectInfo);
         void RenderForward(vk::CommandBuffer aCommandBuffer,SceneImageInfo& aImageInfo,const SceneObjectInfo& aObjectInfo);
         void RenderId(vk::CommandBuffer aCommandBuffer,SceneImageInfo& aImageInfo,const SceneObjectInfo& aObjectInfo);
+        void RenderSelection(vk::CommandBuffer aCommandBuffer,SceneImageInfo& aImageInfo,const SceneObjectInfo& aObjectInfo);
         void CopyToFinalImage(vk::CommandBuffer aCommandBuffer,SceneImageInfo& aImageInfo,const SceneObjectInfo& aObjectInfo);
     }
 }

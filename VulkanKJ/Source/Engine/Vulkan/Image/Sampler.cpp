@@ -39,6 +39,19 @@ void Vulkan::CreateSamplers()
     {
         LOG_ERROR("Failed to create sampler, %s", err.what());
     }
+    
+    samplerInfo.addressModeU = vk::SamplerAddressMode::eClampToEdge;
+    samplerInfo.addressModeV = vk::SamplerAddressMode::eClampToEdge;
+    samplerInfo.addressModeW = vk::SamplerAddressMode::eClampToEdge;
+    
+    try
+    {
+        localSamplers[static_cast<uint32_t>(SamplerType::BilinearClamp)] = logicalDevice.createSampler(samplerInfo);
+    }
+    catch (vk::SystemError err)
+    {
+        LOG_ERROR("Failed to create sampler, %s", err.what());
+    }
 }
 
 void Vulkan::DestroySamplers()

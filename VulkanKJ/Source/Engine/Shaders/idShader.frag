@@ -16,6 +16,6 @@ layout(location = 0) out uint outId;
 void main()
 {
 	outId = 0;
-	outId |= 0u << 24u;
-	outId |= instanceIndex;
+	outId |= InstanceData.instances[instanceIndex].selected << 24u;
+	outId |= instanceIndex + 1;
 }

@@ -32,6 +32,9 @@ void SceneRenderer::CreateSceneImageInfo(SceneImageInfo& aInfoOut,RenderImage& a
 	aInfoOut.idStage.AddRenderImage(aInfoOut.depthImage);
 	aInfoOut.idStage.CreateFrameBuffers(Vulkan::RenderStageType::IdSelection,aSize);
 	
+	aInfoOut.selectionStage.AddRenderImage(aInfoOut.intermediateImage);
+	aInfoOut.selectionStage.CreateFrameBuffers(Vulkan::RenderStageType::FullscreenOffscreen,aSize);
+	
 	aInfoOut.copyStage.AddRenderImage(aFinalRenderImage);
 	aInfoOut.copyStage.CreateFrameBuffers(aFinalRenderImage.IsSwapchainImage() ? Vulkan::RenderStageType::FullscreenSwapchain :
 		Vulkan::RenderStageType::FullscreenOffscreen,aSize);
@@ -60,6 +63,7 @@ void SceneRenderer::DestroySceneImageInfo(SceneImageInfo& aInfoOut)
 	aInfoOut.forwardStage.Destroy();
 	aInfoOut.copyStage.Destroy();
 	aInfoOut.idStage.Destroy();
+	aInfoOut.selectionStage.Destroy();
 	
 	aInfoOut.intermediateImage.Destroy();
 	aInfoOut.idSelectionImage.Destroy();
@@ -103,9 +107,10 @@ void SceneRenderer::Destroy()
 void SceneRenderer::Render(vk::CommandBuffer aCommandBuffer,SceneImageInfo& aImageInfo,SceneObjectInfo& aObjectInfo)
 {
 	Internal::Prepare(aCommandBuffer,aObjectInfo);
+	Internal::RenderId(aCommandBuffer,aImageInfo,aObjectInfo);
 	Internal::RenderCubemap(aCommandBuffer,aImageInfo,aObjectInfo);
 	Internal::RenderForward(aCommandBuffer,aImageInfo,aObjectInfo);
-	Internal::RenderId(aCommandBuffer,aImageInfo,aObjectInfo);
+	Internal::RenderSelection(aCommandBuffer,aImageInfo,aObjectInfo);
 	Internal::CopyToFinalImage(aCommandBuffer,aImageInfo,aObjectInfo);
 }
 
@@ -243,6 +248,28 @@ void SceneRenderer::Internal::RenderId(vk::CommandBuffer aCommandBuffer, SceneIm
 		startInstance += instanceCount;
 	}
 
+	aCommandBuffer.endRenderPass();
+}
+
+void SceneRenderer::Internal::RenderSelection(vk::CommandBuffer aCommandBuffer, SceneImageInfo& aImageInfo,
+	const SceneObjectInfo& aObjectInfo)
+{
+	aImageInfo.idSelectionImage.TransitionToResource(aCommandBuffer);
+	aImageInfo.intermediateImage.TransitionToTarget(aCommandBuffer);
+	
+	aImageInfo.selectionStage.StartRenderPass(aCommandBuffer,VkInit::GetRenderPass(Vulkan::RenderStageType::FullscreenOffscreen),
+		Vulkan::GetAllResolutions().at(aImageInfo.resolutionId));
+	
+	auto& materials = Wonder::GetMaterialRegistry().AccessAssetMap();
+	Wonder::MaterialAsset& selectionMaterial = materials.at(Wonder::SELECTION_FULLSCREEN_MATERIAL);
+	Vulkan::BindPipelineLayout(aCommandBuffer,aObjectInfo.descriptorSetCollection,Vulkan::PipelineLayoutType::DefaultPipeline);
+		
+	selectionMaterial.RemoveRenderImages();
+	selectionMaterial.AddRenderImage(aImageInfo.idSelectionImage.GetRenderImageId(Engine::GetInstance().GetCurrentSwapchainIndex()));
+	
+	selectionMaterial.Bind(aCommandBuffer,aImageInfo.resolutionId);
+	
+	aCommandBuffer.draw(6, 1, 0, 0);
 	aCommandBuffer.endRenderPass();
 }
 

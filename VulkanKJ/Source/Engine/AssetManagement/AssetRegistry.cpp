@@ -208,6 +208,19 @@ void Wonder::RegisterDefaultMaterials()
 	}
 	
 	{
+		Wonder::MaterialAsset selectionMaterial;
+		selectionMaterial.InitEngine(SELECTION_FULLSCREEN_MATERIAL);
+		selectionMaterial.AccessVertexShaderName() = "fullscreenShader.vert"_tgaid;
+		selectionMaterial.AccessFragmentShaderName() = "selectionOutlineShader.frag"_tgaid;
+		selectionMaterial.SetRenderStage(Vulkan::RenderStageType::FullscreenOffscreen);
+		selectionMaterial.SetMaterialType(MaterialType::Fullscreen);
+	
+		selectionMaterial.Build();
+		
+		localMaterialRegistry.RegisterAssetCopy(selectionMaterial,SELECTION_FULLSCREEN_MATERIAL,"Fullscreen_Selection_Material");
+	}
+	
+	{
 		Wonder::MaterialAsset lineMaterial;
 		lineMaterial.InitEngine(LINE_MATERIAL);
 		lineMaterial.AccessVertexShaderName() = "lineShader.vert"_tgaid;

@@ -10,6 +10,7 @@
 #include "Shaders/ShaderReflection.h"
 #include "Util/StringRegistry.h"
 #include "Util/Container/FixedString.h"
+#include "Vulkan/VkInit/DepthStencil.h"
 #include "Vulkan/VkInit/Descriptors.h"
 
 
@@ -50,6 +51,7 @@ namespace Wonder
 		Tga::StringId& AccessVertexShaderName();
 		Tga::StringId& AccessFragmentShaderName();
 		std::vector<PushConstantProperty>& AccessPushConstants();
+		Vulkan::DepthStencilType& AccessDepthStencilType();
 		
 		MaterialType GetMaterialType() const;
 		
@@ -76,6 +78,7 @@ namespace Wonder
 		
 		Vulkan::RenderStageType myRenderStage{};
 		MaterialType myMaterialType{};
+		Vulkan::DepthStencilType myDepthStencilType = Vulkan::DepthStencilType::WriteLessOrEqual;
 		
 		MaterialId myId;
 	};

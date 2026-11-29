@@ -1,5 +1,7 @@
 #pragma once
 #include <vulkan/vulkan.hpp>
+
+#include "DepthStencil.h"
 #include "../RenderStructs.h"
 #include "../VkMesh.h"
 namespace VkInit
@@ -23,6 +25,7 @@ namespace VkInit
 
 		Vulkan::RenderStageType stage;
 		Vulkan::VertexLayoutType vertexType;
+		Vulkan::DepthStencilType depthStencilType;
 	};
 
 	vk::Pipeline MakeGraphicsPipeline(const GraphicsPipelineInBundle& aSpecification);

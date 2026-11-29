@@ -1034,6 +1034,15 @@ void Wonder::PrefabDocument::PrepareRenderInfo()
 			VkInit::ModelInstance modelInstance;
 			modelInstance.transform = transform;
 			
+			if (mySelection.Contains({.headEntityId = myPrefabHeadEntityId,.prefabObjectId = aEntities[i].GetPrefabObjectId()}))
+			{
+				modelInstance.selected = 1;
+			}
+			else
+			{
+				modelInstance.selected = 0;
+			}
+			
 			if (GetModelRegistry().AssetExists(modelComponent.modelId) && GetMaterialRegistry().AssetExists(modelComponent.materialId))
 			{
 				const ModelAsset& modelAsset = GetModelRegistry().AccessAssetFromID(modelComponent.modelId);

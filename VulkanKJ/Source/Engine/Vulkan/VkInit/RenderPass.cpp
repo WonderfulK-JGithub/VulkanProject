@@ -101,19 +101,20 @@ namespace VkInit
 
         {
             std::vector< vk::AttachmentDescription> attachments;
-            attachments.push_back(MakeColorAttachment(aSwapchainImageFormat, vk::AttachmentLoadOp::eDontCare, 
+            attachments.push_back(MakeColorAttachment(vk::Format::eR32Uint, vk::AttachmentLoadOp::eClear, 
                 vk::ImageLayout::eUndefined,vk::ImageLayout::eColorAttachmentOptimal));
             attachments.push_back(MakeDepthAttachment(aSwapchainDepthFormat,vk::AttachmentLoadOp::eClear));
 
-            renderPasses.insert({ Vulkan::RenderStageType::Forward,CreateRenderPass(aDevice,attachments,true) });
+            renderPasses.insert({ Vulkan::RenderStageType::IdSelection,CreateRenderPass(aDevice,attachments,true) });
         }
+        
         {
             std::vector< vk::AttachmentDescription> attachments;
-            attachments.push_back(MakeColorAttachment(vk::Format::eR32Uint, vk::AttachmentLoadOp::eClear, 
+            attachments.push_back(MakeColorAttachment(aSwapchainImageFormat, vk::AttachmentLoadOp::eDontCare, 
                 vk::ImageLayout::eUndefined,vk::ImageLayout::eColorAttachmentOptimal));
             attachments.push_back(MakeDepthAttachment(aSwapchainDepthFormat,vk::AttachmentLoadOp::eDontCare));
 
-            renderPasses.insert({ Vulkan::RenderStageType::IdSelection,CreateRenderPass(aDevice,attachments,true) });
+            renderPasses.insert({ Vulkan::RenderStageType::Forward,CreateRenderPass(aDevice,attachments,true) });
         }
         
         {
@@ -126,7 +127,7 @@ namespace VkInit
         
         {
             std::vector< vk::AttachmentDescription> attachments;
-            attachments.push_back(MakeColorAttachment(aSwapchainImageFormat, vk::AttachmentLoadOp::eClear, 
+            attachments.push_back(MakeColorAttachment(aSwapchainImageFormat, vk::AttachmentLoadOp::eDontCare, 
                 vk::ImageLayout::eUndefined,vk::ImageLayout::eColorAttachmentOptimal));
             
             renderPasses.insert({ Vulkan::RenderStageType::FullscreenOffscreen,CreateRenderPass(aDevice,attachments,false) });
