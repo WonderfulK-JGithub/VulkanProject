@@ -331,6 +331,7 @@ namespace Wonder
 	constexpr ModelId SQUARE_MODEL{DEFAULT_ASSET_ID_START + 1};
 	constexpr ModelId TEST_OBJ_MODEL{DEFAULT_ASSET_ID_START + 2};
 	constexpr ModelId DEFAULT_SPHERE_MODEL{DEFAULT_ASSET_ID_START + 3};
+	constexpr ModelId SMOOTH_SPHERE_MODEL{DEFAULT_ASSET_ID_START + 4};
 	
 	constexpr MaterialId TEST_MATERIAL_1{DEFAULT_ASSET_ID_START};
 	constexpr MaterialId TEST_MATERIAL_2{DEFAULT_ASSET_ID_START + 1};
@@ -341,6 +342,7 @@ namespace Wonder
 	constexpr MaterialId LINE_MATERIAL{DEFAULT_ASSET_ID_START + 6};
 	constexpr MaterialId ID_MODEL_MATERIAL{DEFAULT_ASSET_ID_START + 7};
 	constexpr MaterialId SELECTION_FULLSCREEN_MATERIAL{DEFAULT_ASSET_ID_START + 8};
+	constexpr MaterialId PREPASS_MODEL_MATERIAL{DEFAULT_ASSET_ID_START + 9};
 	
 	void RegisterDefaultTextures();
 	void RegisterDefaultModels();

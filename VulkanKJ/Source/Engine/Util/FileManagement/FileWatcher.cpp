@@ -28,6 +28,10 @@ namespace Wonder::FileWatcher
     static std::vector<Filepath> localShadersToRecompile;
     static std::unordered_set<Filepath> localShaderExtensions{".vert", ".frag"};
     
+    static long long localLatestUncompiledShaderTimeStamp{};
+    static bool localAllShadersNeedRecompile{};
+    static bool hasCheckedAllShadersOnce{};
+    
     static void CheckShaderFiles()
     {
         Filepath shaderFolderPath = Wonder::GetSourcePath() / "Engine/Shaders";
@@ -36,6 +40,21 @@ namespace Wonder::FileWatcher
         for (auto& item : std::filesystem::recursive_directory_iterator(shaderFolderPath))
         {
             Filepath extension = item.path().extension();
+            
+            if (extension == ".glsl")
+            {
+                long long fileTimeStamp = FileFunctions::GetFileTimeStamp(item.path());
+                long long bruh = localLatestUncompiledShaderTimeStamp;
+                if (hasCheckedAllShadersOnce && fileTimeStamp > bruh)
+                {
+                    localAllShadersNeedRecompile = true;
+                    for (auto& timeStamp : localCurrentTimeStamps | std::views::values)
+                    {
+                        timeStamp = fileTimeStamp;
+                    }
+                    localLatestUncompiledShaderTimeStamp = fileTimeStamp;
+                }
+            }
             
             if (localShaderExtensions.contains(extension) == false)
             {
@@ -66,13 +85,19 @@ namespace Wonder::FileWatcher
                 continue;
             }
             
+            long long spvFileStamp = FileFunctions::GetFileTimeStamp(spvFilePath);
             
-            
-            if (shaderTimeStamp > FileFunctions::GetFileTimeStamp(spvFilePath))
+            if (shaderTimeStamp > spvFileStamp)
             {
                 localShadersToRecompile.emplace_back(item.path());
             }
+            else
+            {
+                localLatestUncompiledShaderTimeStamp = std::max(localLatestUncompiledShaderTimeStamp,spvFileStamp);
+            }
         }
+        
+        hasCheckedAllShadersOnce = true;
     }
     
     static void ThreadLoop()
@@ -94,7 +119,7 @@ namespace Wonder::FileWatcher
             CheckShaderFiles();
             
             fileWatcherLock.unlock();
-            if (localShadersToRecompile.empty() == false)
+            if (localShadersToRecompile.empty() == false || localAllShadersNeedRecompile)
             {
                 localHasPendingFileUpdates = true;
             }
@@ -153,8 +178,14 @@ namespace Wonder::FileWatcher
             }
         }
         
+        if (localAllShadersNeedRecompile)
+        {
+            Vulkan::Internal::CompileAllShaders();
+        }
+        
         localShadersToRecompile.clear();
         
+        localAllShadersNeedRecompile = false;
         localHasPendingFileUpdates = false;
         
         localFileWatcherWaitCondition.notify_all();

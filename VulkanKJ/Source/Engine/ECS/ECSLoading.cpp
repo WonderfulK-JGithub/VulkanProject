@@ -20,7 +20,7 @@ namespace ECS
             const bool isStatic            = false;
             const Wonder::LayerIndex layer = 0;
 
-            const EntityID childEntityId = ECS::CreateEntity(isStatic, layer,childObjectId).GetID();
+            const EntityID childEntityId = ECS::CreateEntity(isStatic, layer,childObjectId,aHeadEntityId).GetID();
             globalCurrentECS->referenceToIdMap.insert_or_assign(ECS::EntityReference{.headEntityId = aHeadEntityId,.prefabObjectId = childObjectId},childEntityId);
             AssignParentToEntity(childEntityId,aParentEntityID);
             

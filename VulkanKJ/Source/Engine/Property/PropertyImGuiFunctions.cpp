@@ -196,6 +196,34 @@ uint8_t PropertyEdit::DisplayImGuiPropertyEdit(glm::vec4& aData, const char* aLa
 	return info;
 }
 
+uint8_t PropertyEdit::DisplayImGuiPropertyEdit(Wonder::ColorAlphaProperty& aData, const char* aLabel)
+{
+	using namespace LocalInfo;
+	uint8_t info = 0;
+
+	const Wonder::ColorAlphaProperty initialValue = aData;
+	ImGui::PushID(aLabel);
+	info |= DisplayCopiableLabel(aLabel,aData);
+
+	/*ImGui::DragFloat3("##vector3variable", aData.myValues, currentAttribute.speed, currentAttribute.minValue, currentAttribute.maxValue,
+		"%.3f", ImGuiSliderFlags_AlwaysClamp);*/
+
+	ImGui::ColorEdit4("##colourColor", &aData.color.r,ImGuiColorEditFlags_NoInputs);
+	if (ImGui::IsItemDeactivatedAfterEdit())
+	{
+		info |= Wonder::InfoFlag_EditEnded;
+	}
+
+	if (initialValue.color != aData.color)
+	{
+		info |= Wonder::InfoFlag_ChangedValue;
+	}
+
+	ImGui::PopID();
+
+	return info;
+}
+
 uint8_t PropertyEdit::DisplayImGuiPropertyEdit(Wonder::ColorProperty& aData, const char* aLabel)
 {
 	using namespace LocalInfo;
@@ -205,10 +233,7 @@ uint8_t PropertyEdit::DisplayImGuiPropertyEdit(Wonder::ColorProperty& aData, con
 	ImGui::PushID(aLabel);
 	info |= DisplayCopiableLabel(aLabel,aData);
 
-	/*ImGui::DragFloat3("##vector3variable", aData.myValues, currentAttribute.speed, currentAttribute.minValue, currentAttribute.maxValue,
-		"%.3f", ImGuiSliderFlags_AlwaysClamp);*/
-
-	ImGui::ColorEdit4("##colourColor", &aData.color.r,ImGuiColorEditFlags_NoInputs);
+	ImGui::ColorEdit3("##colourColor", &aData.color.r,ImGuiColorEditFlags_NoInputs);
 	if (ImGui::IsItemDeactivatedAfterEdit())
 	{
 		info |= Wonder::InfoFlag_EditEnded;

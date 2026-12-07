@@ -8,7 +8,7 @@
 #include <Util/Logging/Logging.h>
 #include <Vulkan/VkInit/Swapchain.h>
 
-bool Wonder::TransformGizmo::DrawAndApply(const VkInit::CameraData& aCamera, const glm::mat4x4& aReferenceTransform,
+bool Wonder::TransformGizmo::DrawAndApply(const Vulkan::CameraData& aCamera, const glm::mat4x4& aReferenceTransform,
 	glm::mat4x4& aTransformationOutput, glm::vec2 aViewportPos, glm::vec2 aViewportSize, const bool aOrthographic, bool aDisplay) 
 {
 	ImGuizmo::SetID(ImGui::GetID(&aTransformationOutput));
@@ -88,7 +88,7 @@ bool Wonder::TransformGizmo::DrawAndApply(const VkInit::CameraData& aCamera, con
 	return manipulated;
 }
 
-bool Wonder::TransformGizmo::DrawAndApplyTranslation(const VkInit::CameraData& aCamera, const glm::vec3& aReferencePosition,
+bool Wonder::TransformGizmo::DrawAndApplyTranslation(const Vulkan::CameraData& aCamera, const glm::vec3& aReferencePosition,
 	glm::vec3& aTranslationOutput, glm::vec2 aViewportPos, glm::vec2 aViewportSize, bool aOrthographic, bool aDisplay)
 {
 	const glm::mat4x4 referenceTransform = glm::translate(glm::mat4x4(1.f),aReferencePosition);

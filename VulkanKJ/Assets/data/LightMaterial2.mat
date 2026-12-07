@@ -1,0 +1,30 @@
+{
+  "id": 2,
+  "myFragmentShaderName": "pbrShader.frag",
+  "myMaterialType": 1,
+  "myPushConstants": [
+    {
+      "data": 0.0,
+      "name": "aRandomValue2",
+      "type": 3
+    },
+    {
+      "data": 0,
+      "name": "albedoTextureIndex",
+      "type": 0
+    },
+    {
+      "data": 0.0,
+      "name": "roughtness",
+      "type": 3
+    },
+    {
+      "data": 0.0,
+      "name": "metalness",
+      "type": 3
+    }
+  ],
+  "myRenderStage": 1,
+  "myVertexShaderName": "shader.vert",
+  "name": "LightMaterial2"
+}

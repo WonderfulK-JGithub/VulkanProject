@@ -250,16 +250,12 @@ void Wonder::MaterialAsset::SetMaterialType(const MaterialType& aMaterialType)
 
 void Wonder::MaterialAsset::Build()
 {
-    auto& allResolutions = Vulkan::GetAllResolutions();
-    for (uint32_t i = 0; i < allResolutions.size(); ++i)
-    {
-        BuildOrRebuildGraphicsPipeline(allResolutions.dataKeys()[i],allResolutions.data()[i]);
-    }
+    myPipeline = CreatePipeline({});
 }
 
-void Wonder::MaterialAsset::Bind(const vk::CommandBuffer aCommandBuffer,Vulkan::ResolutionId aResolutionId) const
+void Wonder::MaterialAsset::Bind(const vk::CommandBuffer aCommandBuffer) const
 {
-    aCommandBuffer.bindPipeline(vk::PipelineBindPoint::eGraphics,myGraphicsPipelines.at(aResolutionId));
+    aCommandBuffer.bindPipeline(vk::PipelineBindPoint::eGraphics,myPipeline);
 
     std::vector<char> uploadPushConstantData;
 
@@ -332,15 +328,9 @@ void Wonder::MaterialAsset::Bind(const vk::CommandBuffer aCommandBuffer,Vulkan::
     }
 }
 
-void Wonder::MaterialAsset::BuildOrRebuildGraphicsPipeline(const Vulkan::ResolutionId aResolutionId, const vk::Extent2D aResolution)
+vk::Pipeline Wonder::MaterialAsset::CreatePipeline(const vk::Extent2D aResolution) const
 {
-    if (myGraphicsPipelines.contains(aResolutionId))
-    {
-        vk::Device logicalDevice = Engine::GetInstance().GetLogicalDevice();
-        logicalDevice.destroyPipeline(myGraphicsPipelines.at(aResolutionId));
-    }
-    
-    VkInit::GraphicsPipelineInBundle specification{};
+    Vulkan::GraphicsPipelineInBundle specification{};
     specification.device = Engine::GetInstance().GetLogicalDevice();
     specification.vertexShaderfilePath = myVertexShaderName.GetString();
     specification.fragmentShaderfilePath = myFragmentShaderName.GetString();
@@ -367,27 +357,14 @@ void Wonder::MaterialAsset::BuildOrRebuildGraphicsPipeline(const Vulkan::Resolut
     
     specification.layout = myGraphicsPipelineLayout;
     
-    myGraphicsPipelines[aResolutionId] = VkInit::MakeGraphicsPipeline(specification);
-}
-
-void Wonder::MaterialAsset::DestroyGraphicsPipeline(const Vulkan::ResolutionId aResolutionId)
-{
-    if (myGraphicsPipelines.contains(aResolutionId))
-    {
-        vk::Device logicalDevice = Engine::GetInstance().GetLogicalDevice();
-        logicalDevice.destroyPipeline(myGraphicsPipelines.at(aResolutionId));
-        myGraphicsPipelines.erase(aResolutionId);
-    }
+    return Vulkan::MakeGraphicsPipeline(specification);
 }
 
 void Wonder::MaterialAsset::Destroy()
 {
     vk::Device logicalDevice = Engine::GetInstance().GetLogicalDevice(); 
-
-    for (auto& pipeline : myGraphicsPipelines | std::views::values)
-    {
-        logicalDevice.destroyPipeline(pipeline);
-    }
+    logicalDevice.destroyPipeline(myPipeline);
+    myPipeline = nullptr;
     
     myPushConstants.clear();
 }

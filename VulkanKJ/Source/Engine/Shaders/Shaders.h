@@ -23,7 +23,7 @@ namespace Vulkan
 
 	void DestroyAllModules(vk::Device aDevice);
 	
-	void DisplayDebugTap();
+	void DisplayDebugTab();
 	void ReloadModule(const Filepath& aFilename,vk::Device aDevice,vk::ShaderStageFlagBits aStage);
 	
 	namespace Internal
@@ -36,5 +36,6 @@ namespace Vulkan
 		Filepath GetSpvFilename(const Filepath& aFilename);
 		
 		void LoadAllShaderNamesAndPaths();
+		void CompileAllShaders();
 	}
 }

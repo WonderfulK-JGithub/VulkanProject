@@ -59,9 +59,8 @@ namespace Wonder
 		void SetMaterialType(const MaterialType& aMaterialType);
 		
 		void Build();
-		void Bind(vk::CommandBuffer aCommandBuffer,Vulkan::ResolutionId aResolutionId) const;
-		void BuildOrRebuildGraphicsPipeline(Vulkan::ResolutionId aResolutionId,vk::Extent2D aResolution);
-		void DestroyGraphicsPipeline(Vulkan::ResolutionId aResolutionId);
+		void Bind(vk::CommandBuffer aCommandBuffer) const;
+		vk::Pipeline CreatePipeline(vk::Extent2D aResolution) const;
 		
 		void Destroy();
 		
@@ -74,7 +73,7 @@ namespace Wonder
 		std::vector<PushConstantProperty> myPushConstants;
 
 		vk::PipelineLayout myGraphicsPipelineLayout;
-		std::unordered_map<Vulkan::ResolutionId,vk::Pipeline> myGraphicsPipelines;
+		vk::Pipeline myPipeline;
 		
 		Vulkan::RenderStageType myRenderStage{};
 		MaterialType myMaterialType{};

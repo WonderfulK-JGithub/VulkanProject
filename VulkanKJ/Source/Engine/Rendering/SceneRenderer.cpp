@@ -5,12 +5,14 @@
 #include "Vulkan/VkInit/Descriptors.h"
 #include "AssetManagement/AssetRegistry.h"
 #include "AssetManagement/ModelAsset.h"
+#include "Math/Conversions.h"
 #include "Vulkan/VkInit/PipelineLayout.h"
 
 namespace SceneRenderer
 {
     static vk::DescriptorPool localGlobalDescriptorPool;
 	static vk::DescriptorPool localModelInstanceDescriptorPool;
+	static vk::DescriptorPool localLightDataDescriptorPool;
 }
 
 void SceneRenderer::CreateSceneImageInfo(SceneImageInfo& aInfoOut,RenderImage& aFinalRenderImage, const vk::Extent2D aSize)
@@ -20,6 +22,9 @@ void SceneRenderer::CreateSceneImageInfo(SceneImageInfo& aInfoOut,RenderImage& a
 	aInfoOut.intermediateImage.Init(aSize.width,aSize.height,vk::Format::eB8G8R8A8Unorm,false);
 	
 	aInfoOut.idSelectionImage.Init(aSize.width,aSize.height,vk::Format::eR32Uint,false);
+	
+	aInfoOut.prePassStage.AddRenderImage(aInfoOut.depthImage);
+	aInfoOut.prePassStage.CreateFrameBuffers(Vulkan::RenderStageType::Prepass,aSize);
 	
 	aInfoOut.cubemapStage.AddRenderImage(aInfoOut.intermediateImage);
 	aInfoOut.cubemapStage.CreateFrameBuffers(Vulkan::RenderStageType::Cubemap,aSize);
@@ -42,24 +47,34 @@ void SceneRenderer::CreateSceneImageInfo(SceneImageInfo& aInfoOut,RenderImage& a
 
 void SceneRenderer::CreateSceneObjectInfo(SceneObjectInfo& aInfoOut)
 {
-	aInfoOut.cameraDataBuffer.Init(sizeof(VkInit::CameraData),vk::BufferUsageFlagBits::eUniformBuffer);
-	aInfoOut.instanceBuffer.Init(sizeof(VkInit::ModelInstance) * 1024,vk::BufferUsageFlagBits::eStorageBuffer);
+	aInfoOut.cameraDataBuffer.Init(sizeof(Vulkan::CameraData),vk::BufferUsageFlagBits::eUniformBuffer);
+	aInfoOut.instanceBuffer.Init(sizeof(Vulkan::ModelInstance) * 1024,vk::BufferUsageFlagBits::eStorageBuffer);
 	aInfoOut.lineVertexBuffer.Init(sizeof(Vulkan::LineVertex) * MAX_LINE_COUNT * 2,vk::BufferUsageFlagBits::eVertexBuffer);
 	
+	aInfoOut.lightDataBuffer.Init(sizeof(Vulkan::LightData),vk::BufferUsageFlagBits::eUniformBuffer);
+	aInfoOut.pointLightBuffer.Init(sizeof(Vulkan::PointLightInstance) * 512,vk::BufferUsageFlagBits::eStorageBuffer);
+	
 	aInfoOut.descriptorSetCollection.globalDescriptorSet.Init(localGlobalDescriptorPool,
-		VkInit::GetDescriptorSetLayout(VkInit::DescriptorLayoutType::Camera));
+		Vulkan::GetDescriptorSetLayout(Vulkan::DescriptorLayoutType::Camera));
 	aInfoOut.descriptorSetCollection.modelInstanceDescriptorSet.Init(localModelInstanceDescriptorPool,
-		VkInit::GetDescriptorSetLayout(VkInit::DescriptorLayoutType::ModelInstance));
+		Vulkan::GetDescriptorSetLayout(Vulkan::DescriptorLayoutType::ModelInstance));
+	aInfoOut.descriptorSetCollection.lightDataDescriptorSet.Init(localLightDataDescriptorPool,
+		Vulkan::GetDescriptorSetLayout(Vulkan::DescriptorLayoutType::Light));
 	
 	aInfoOut.descriptorWriter.AddDescriptorInfo(aInfoOut.descriptorSetCollection.globalDescriptorSet,aInfoOut.cameraDataBuffer,
 		vk::DescriptorType::eUniformBuffer,0);
 	aInfoOut.descriptorWriter.AddDescriptorInfo(aInfoOut.descriptorSetCollection.modelInstanceDescriptorSet,aInfoOut.instanceBuffer,
 		vk::DescriptorType::eStorageBuffer,0);
+	aInfoOut.descriptorWriter.AddDescriptorInfo(aInfoOut.descriptorSetCollection.lightDataDescriptorSet,aInfoOut.lightDataBuffer,
+		vk::DescriptorType::eUniformBuffer,0);
+	aInfoOut.descriptorWriter.AddDescriptorInfo(aInfoOut.descriptorSetCollection.lightDataDescriptorSet,aInfoOut.pointLightBuffer,
+		vk::DescriptorType::eStorageBuffer,1);
 }
 
 void SceneRenderer::DestroySceneImageInfo(SceneImageInfo& aInfoOut)
 {
 	aInfoOut.cubemapStage.Destroy();
+	aInfoOut.prePassStage.Destroy();
 	aInfoOut.forwardStage.Destroy();
 	aInfoOut.copyStage.Destroy();
 	aInfoOut.idStage.Destroy();
@@ -77,6 +92,9 @@ void SceneRenderer::DestroySceneObjectInfo(SceneObjectInfo& aInfoOut)
 	aInfoOut.cameraDataBuffer.Destroy();
 	aInfoOut.instanceBuffer.Destroy();
 	aInfoOut.lineVertexBuffer.Destroy();
+	
+	aInfoOut.lightDataBuffer.Destroy();
+	aInfoOut.pointLightBuffer.Destroy();
 }
 
 void SceneRenderer::Init()
@@ -84,17 +102,25 @@ void SceneRenderer::Init()
 	Engine& engine = Engine::GetInstance();
 	
 	{
-		VkInit::DescriptorSetLayoutData input;
+		Vulkan::DescriptorSetLayoutData input;
 		input.count = 1;
 		input.types.push_back(vk::DescriptorType::eUniformBuffer);
-		localGlobalDescriptorPool = VkInit::MakeDescriptorPool(engine.GetLogicalDevice(), 100, input);
+		localGlobalDescriptorPool = Vulkan::MakeDescriptorPool(engine.GetLogicalDevice(), 100, input);
 	}
 	
 	{
-		VkInit::DescriptorSetLayoutData input;
+		Vulkan::DescriptorSetLayoutData input;
 		input.count = 1;
 		input.types.push_back(vk::DescriptorType::eStorageBuffer);
-		localModelInstanceDescriptorPool = VkInit::MakeDescriptorPool(engine.GetLogicalDevice(), 100, input);
+		localModelInstanceDescriptorPool = Vulkan::MakeDescriptorPool(engine.GetLogicalDevice(), 100, input);
+	}
+	
+	{
+		Vulkan::DescriptorSetLayoutData input;
+		input.count = 2;
+		input.types.push_back(vk::DescriptorType::eUniformBuffer);
+		input.types.push_back(vk::DescriptorType::eStorageBuffer);
+		localLightDataDescriptorPool = Vulkan::MakeDescriptorPool(engine.GetLogicalDevice(), 100, input);
 	}
 }
 
@@ -102,11 +128,15 @@ void SceneRenderer::Destroy()
 {
 	Engine::GetInstance().GetLogicalDevice().destroyDescriptorPool(localGlobalDescriptorPool);
 	Engine::GetInstance().GetLogicalDevice().destroyDescriptorPool(localModelInstanceDescriptorPool);
+	Engine::GetInstance().GetLogicalDevice().destroyDescriptorPool(localLightDataDescriptorPool);
 }
 
 void SceneRenderer::Render(vk::CommandBuffer aCommandBuffer,SceneImageInfo& aImageInfo,SceneObjectInfo& aObjectInfo)
 {
+	Internal::SetUpViewportAndScissor(aCommandBuffer,aImageInfo);
+	
 	Internal::Prepare(aCommandBuffer,aObjectInfo);
+	//Internal::RenderPrePass(aCommandBuffer,aImageInfo,aObjectInfo);
 	Internal::RenderId(aCommandBuffer,aImageInfo,aObjectInfo);
 	Internal::RenderCubemap(aCommandBuffer,aImageInfo,aObjectInfo);
 	Internal::RenderForward(aCommandBuffer,aImageInfo,aObjectInfo);
@@ -121,6 +151,15 @@ void SceneRenderer::Internal::Prepare(vk::CommandBuffer aCommandBuffer,SceneObje
 	}
 	
 	memcpy(aObjectInfo.lineVertexBuffer.GetWriteLocation(), aObjectInfo.linePoints.data(), sizeof(Vulkan::LineVertex) * aObjectInfo.linePoints.size());
+	
+	Vulkan::LightData lightData{};
+	Wonder::AccessVec3(lightData.directionalLightColor) = aObjectInfo.lightSettings.directionalLightColor;
+	Wonder::AccessVec3(lightData.directionalLightDirection) = glm::normalize(aObjectInfo.lightSettings.directionalLightDirection);
+	lightData.numPointLights = static_cast<uint32_t>(aObjectInfo.pointLights.size());
+	
+	memcpy(aObjectInfo.lightDataBuffer.GetWriteLocation(), &lightData, sizeof(lightData));
+	
+	memcpy(aObjectInfo.pointLightBuffer.GetWriteLocation(), aObjectInfo.pointLights.data(), sizeof(Vulkan::PointLightInstance) * aObjectInfo.pointLights.size());
 	
 	const vk::Buffer vertexBuffer[]{ aObjectInfo.lineVertexBuffer.GetBuffer().buffer };
 	vk::DeviceSize offsets[]{ 0 };
@@ -137,9 +176,9 @@ void SceneRenderer::Internal::Prepare(vk::CommandBuffer aCommandBuffer,SceneObje
 		
 		if (batchSize > 0)
 		{
-			void* dst = static_cast<char*>(aObjectInfo.instanceBuffer.GetWriteLocation()) + startInstance * sizeof(VkInit::ModelInstance);
+			void* dst = static_cast<char*>(aObjectInfo.instanceBuffer.GetWriteLocation()) + startInstance * sizeof(Vulkan::ModelInstance);
 			memcpy(dst, instanceMap.data()[i].instances.data(), 
-				batchSize * sizeof(VkInit::ModelInstance));
+				batchSize * sizeof(Vulkan::ModelInstance));
 			startInstance += batchSize;
 			
 			auto& entities = instanceMap.data()[i].entities;
@@ -152,19 +191,76 @@ void SceneRenderer::Internal::Prepare(vk::CommandBuffer aCommandBuffer,SceneObje
 	aObjectInfo.descriptorWriter.UpdateDescriptorSets();
 }
 
+void SceneRenderer::Internal::SetUpViewportAndScissor(const vk::CommandBuffer aCommandBuffer, const SceneImageInfo& aImageInfo)
+{
+	glm::uvec2 size = aImageInfo.intermediateImage.GetSize();
+	
+	vk::Viewport viewport{};
+	viewport.x = 0.0f;
+	viewport.y = 0.0f;
+	viewport.width = static_cast<float>(size.x);
+	viewport.height = static_cast<float>(size.y);
+	viewport.minDepth = 0.0f;
+	viewport.maxDepth = 1.0f;
+
+	vk::Rect2D scissor{};
+	scissor.offset = vk::Offset2D{ 0, 0 };
+	scissor.extent = vk::Extent2D{size.x,size.y};
+	
+	aCommandBuffer.setViewport(0,viewport);
+	aCommandBuffer.setScissor(0,scissor);
+}
+
 void SceneRenderer::Internal::RenderCubemap(const vk::CommandBuffer aCommandBuffer,SceneImageInfo& aImageInfo,
 	const SceneObjectInfo& aObjectInfo)
 {
 	aImageInfo.intermediateImage.TransitionToTarget(aCommandBuffer);
-	aImageInfo.cubemapStage.StartRenderPass(aCommandBuffer,VkInit::GetRenderPass(Vulkan::RenderStageType::Cubemap),
+	aImageInfo.cubemapStage.StartRenderPass(aCommandBuffer,Vulkan::GetRenderPass(Vulkan::RenderStageType::Cubemap),
 		Vulkan::GetAllResolutions().at(aImageInfo.resolutionId));
 	
-	Wonder::MaterialAsset& cubemapMaterial = Wonder::GetMaterialRegistry().AccessAssetFromID(aObjectInfo.cubemapMaterial);
+	Wonder::MaterialAsset& cubemapMaterial = Wonder::GetMaterialRegistry().AccessAssetFromID(aObjectInfo.lightSettings.skyboxMaterial);
 	
 	Vulkan::BindPipelineLayout(aCommandBuffer,aObjectInfo.descriptorSetCollection,Vulkan::PipelineLayoutType::DefaultPipeline);
 
-	cubemapMaterial.Bind(aCommandBuffer,aImageInfo.resolutionId);
+	cubemapMaterial.Bind(aCommandBuffer);
 	aCommandBuffer.draw(6, 1, 0, 0);
+
+	aCommandBuffer.endRenderPass();
+}
+
+void SceneRenderer::Internal::RenderPrePass(vk::CommandBuffer aCommandBuffer, SceneImageInfo& aImageInfo,
+	const SceneObjectInfo& aObjectInfo)
+{
+	aImageInfo.depthImage.TransitionToTarget(aCommandBuffer);
+	aImageInfo.prePassStage.StartRenderPass(aCommandBuffer,Vulkan::GetRenderPass(Vulkan::RenderStageType::IdSelection),
+		Vulkan::GetAllResolutions().at(aImageInfo.resolutionId));
+
+	auto& instanceMap = aObjectInfo.instances.GetInstances();
+	
+	Vulkan::BindPipelineLayout(aCommandBuffer,aObjectInfo.descriptorSetCollection,Vulkan::PipelineLayoutType::DefaultPipeline);
+
+	uint32_t startInstance = 0;
+	
+	auto& materials = Wonder::GetMaterialRegistry().AccessAssetMap();
+	const Wonder::MaterialAsset& prepassMaterial = materials.at(Wonder::PREPASS_MODEL_MATERIAL);
+	prepassMaterial.Bind(aCommandBuffer);
+	for (uint32_t i = 0; i < instanceMap.size(); ++i)
+	{
+		const uint32_t instanceCount = static_cast<uint32_t>(instanceMap.data()[i].instances.size());
+		
+		if (instanceCount == 0)
+		{
+			continue;
+		}
+
+		Vulkan::MeshId meshId = instanceMap.dataKeys()[i].meshId;
+
+		auto drawInfo = Vulkan::MeshPool::GetInstance().GetVertexDrawInfo(meshId);
+
+		aCommandBuffer.drawIndexed(drawInfo.indexCount, instanceCount, drawInfo.firstIndex, drawInfo.vertexOffset, startInstance);
+	
+		startInstance += instanceCount;
+	}
 
 	aCommandBuffer.endRenderPass();
 }
@@ -173,7 +269,7 @@ void SceneRenderer::Internal::RenderForward(vk::CommandBuffer aCommandBuffer, Sc
 	const SceneObjectInfo& aObjectInfo)
 {
 	aImageInfo.depthImage.TransitionToTarget(aCommandBuffer);
-	aImageInfo.forwardStage.StartRenderPass(aCommandBuffer,VkInit::GetRenderPass(Vulkan::RenderStageType::Forward),
+	aImageInfo.forwardStage.StartRenderPass(aCommandBuffer,Vulkan::GetRenderPass(Vulkan::RenderStageType::Forward),
 		Vulkan::GetAllResolutions().at(aImageInfo.resolutionId));
 
 	auto& instanceMap = aObjectInfo.instances.GetInstances();
@@ -197,7 +293,7 @@ void SceneRenderer::Internal::RenderForward(vk::CommandBuffer aCommandBuffer, Sc
 		auto drawInfo = Vulkan::MeshPool::GetInstance().GetVertexDrawInfo(meshId);
 
 		Wonder::MaterialAsset& material = materials.data()[instanceMap.dataKeys()[i].materialIndex];
-		material.Bind(aCommandBuffer,aImageInfo.resolutionId);
+		material.Bind(aCommandBuffer);
 
 		aCommandBuffer.drawIndexed(drawInfo.indexCount, instanceCount, drawInfo.firstIndex, drawInfo.vertexOffset, startInstance);
 	
@@ -206,7 +302,7 @@ void SceneRenderer::Internal::RenderForward(vk::CommandBuffer aCommandBuffer, Sc
 	
 	if (aObjectInfo.linePoints.empty() == false)
 	{
-		Wonder::GetMaterialRegistry().AccessAssetFromID(Wonder::LINE_MATERIAL).Bind(aCommandBuffer,aImageInfo.resolutionId);
+		Wonder::GetMaterialRegistry().AccessAssetFromID(Wonder::LINE_MATERIAL).Bind(aCommandBuffer);
 		aCommandBuffer.draw(static_cast<uint32_t>(aObjectInfo.linePoints.size()),1,0,0);
 	}
 	
@@ -218,7 +314,7 @@ void SceneRenderer::Internal::RenderId(vk::CommandBuffer aCommandBuffer, SceneIm
 {
 	aImageInfo.depthImage.TransitionToTarget(aCommandBuffer);
 	aImageInfo.idSelectionImage.TransitionToTarget(aCommandBuffer);
-	aImageInfo.idStage.StartRenderPass(aCommandBuffer,VkInit::GetRenderPass(Vulkan::RenderStageType::IdSelection),
+	aImageInfo.idStage.StartRenderPass(aCommandBuffer,Vulkan::GetRenderPass(Vulkan::RenderStageType::IdSelection),
 		Vulkan::GetAllResolutions().at(aImageInfo.resolutionId));
 
 	auto& instanceMap = aObjectInfo.instances.GetInstances();
@@ -229,7 +325,7 @@ void SceneRenderer::Internal::RenderId(vk::CommandBuffer aCommandBuffer, SceneIm
 	
 	auto& materials = Wonder::GetMaterialRegistry().AccessAssetMap();
 	Wonder::MaterialAsset& idMaterial = materials.at(Wonder::ID_MODEL_MATERIAL);
-	idMaterial.Bind(aCommandBuffer,aImageInfo.resolutionId);
+	idMaterial.Bind(aCommandBuffer);
 	for (uint32_t i = 0; i < instanceMap.size(); ++i)
 	{
 		const uint32_t instanceCount = static_cast<uint32_t>(instanceMap.data()[i].instances.size());
@@ -257,7 +353,7 @@ void SceneRenderer::Internal::RenderSelection(vk::CommandBuffer aCommandBuffer, 
 	aImageInfo.idSelectionImage.TransitionToResource(aCommandBuffer);
 	aImageInfo.intermediateImage.TransitionToTarget(aCommandBuffer);
 	
-	aImageInfo.selectionStage.StartRenderPass(aCommandBuffer,VkInit::GetRenderPass(Vulkan::RenderStageType::FullscreenOffscreen),
+	aImageInfo.selectionStage.StartRenderPass(aCommandBuffer,Vulkan::GetRenderPass(Vulkan::RenderStageType::FullscreenOffscreen),
 		Vulkan::GetAllResolutions().at(aImageInfo.resolutionId));
 	
 	auto& materials = Wonder::GetMaterialRegistry().AccessAssetMap();
@@ -267,7 +363,7 @@ void SceneRenderer::Internal::RenderSelection(vk::CommandBuffer aCommandBuffer, 
 	selectionMaterial.RemoveRenderImages();
 	selectionMaterial.AddRenderImage(aImageInfo.idSelectionImage.GetRenderImageId(Engine::GetInstance().GetCurrentSwapchainIndex()));
 	
-	selectionMaterial.Bind(aCommandBuffer,aImageInfo.resolutionId);
+	selectionMaterial.Bind(aCommandBuffer);
 	
 	aCommandBuffer.draw(6, 1, 0, 0);
 	aCommandBuffer.endRenderPass();
@@ -280,7 +376,7 @@ void SceneRenderer::Internal::CopyToFinalImage(vk::CommandBuffer aCommandBuffer,
 	auto& engine = Engine::GetInstance();
 	if (aImageInfo.finalRenderImage->IsSwapchainImage())
 	{
-		aImageInfo.copyStage.StartRenderPass(aCommandBuffer,VkInit::GetRenderPass(Vulkan::RenderStageType::FullscreenSwapchain),
+		aImageInfo.copyStage.StartRenderPass(aCommandBuffer,Vulkan::GetRenderPass(Vulkan::RenderStageType::FullscreenSwapchain),
 			Vulkan::GetAllResolutions().at(aImageInfo.resolutionId));
 		
 		auto& material = Wonder::GetMaterialRegistry().AccessAssetFromID(Wonder::FULLSCREEN_COPY_SWAPCHAIN);
@@ -289,11 +385,11 @@ void SceneRenderer::Internal::CopyToFinalImage(vk::CommandBuffer aCommandBuffer,
 		
 		material.RemoveRenderImages();
 		material.AddRenderImage(aImageInfo.intermediateImage.GetRenderImageId(engine.GetCurrentSwapchainIndex()));
-		material.Bind(aCommandBuffer,aImageInfo.resolutionId);
+		material.Bind(aCommandBuffer);
 	}
 	else
 	{
-		aImageInfo.copyStage.StartRenderPass(aCommandBuffer,VkInit::GetRenderPass(Vulkan::RenderStageType::FullscreenOffscreen),
+		aImageInfo.copyStage.StartRenderPass(aCommandBuffer,Vulkan::GetRenderPass(Vulkan::RenderStageType::FullscreenOffscreen),
 			Vulkan::GetAllResolutions().at(aImageInfo.resolutionId));
 		
 		auto& material = Wonder::GetMaterialRegistry().AccessAssetFromID(Wonder::FULLSCREEN_COPY_OFFSCREEN);
@@ -302,7 +398,7 @@ void SceneRenderer::Internal::CopyToFinalImage(vk::CommandBuffer aCommandBuffer,
 		
 		material.RemoveRenderImages();
 		material.AddRenderImage(aImageInfo.intermediateImage.GetRenderImageId(engine.GetCurrentSwapchainIndex()));
-		material.Bind(aCommandBuffer,aImageInfo.resolutionId);
+		material.Bind(aCommandBuffer);
 	}
 	
 	aCommandBuffer.draw(6, 1, 0, 0);

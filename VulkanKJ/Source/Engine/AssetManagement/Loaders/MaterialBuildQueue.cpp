@@ -23,7 +23,9 @@ namespace MaterialBuildQueue
         auto& materials = GetMaterialRegistry().AccessAssetMap();
         for (auto& materialId : localQueuedMaterials)
         {
-            materials.at(materialId).Build();
+            auto& material = materials.at(materialId);
+            material.Build();
+            material.AdjustPushConstantsToReflection();
         }
         localQueuedMaterials.clear();
     }

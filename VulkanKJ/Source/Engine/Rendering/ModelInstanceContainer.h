@@ -34,14 +34,14 @@ namespace Wonder
 	
 	struct BatchGroup
 	{
-		std::vector<VkInit::ModelInstance> instances;
+		std::vector<Vulkan::ModelInstance> instances;
 		std::vector<ECS::EntityID> entities;
 	};
 	
 	class ModelInstanceContainer
 	{
 	public:
-		void AddInstance(MaterialId aMaterialId, Vulkan::MeshId aMeshId, const VkInit::ModelInstance& aInstance,ECS::EntityID aEntityID);
+		void AddInstance(MaterialId aMaterialId, Vulkan::MeshId aMeshId, const Vulkan::ModelInstance& aInstance,ECS::EntityID aEntityID);
 
 		void ClearInstances();
 

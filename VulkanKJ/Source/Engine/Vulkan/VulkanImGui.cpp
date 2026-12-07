@@ -118,7 +118,7 @@ void ImGUIRenderer::Present()
 void ImGUIRenderer::CreateDescriptorPool()
 {
 
-	VkInit::DescriptorSetLayoutData input;
+	Vulkan::DescriptorSetLayoutData input;
 	
 	input.types.push_back(vk::DescriptorType::eSampler);
 	input.types.push_back(vk::DescriptorType::eCombinedImageSampler);
@@ -134,7 +134,7 @@ void ImGUIRenderer::CreateDescriptorPool()
 	input.types.push_back(vk::DescriptorType::eInputAttachment);
 	input.count      = static_cast<int>(input.types.size());
 	input.flags |= vk::DescriptorPoolCreateFlagBits::eFreeDescriptorSet;
-	m_descriptorPool = VkInit::MakeDescriptorPool(myEngine->GetLogicalDevice(), 1000, input);
+	m_descriptorPool = Vulkan::MakeDescriptorPool(myEngine->GetLogicalDevice(), 1000, input);
 }
 
 void ImGUIRenderer::InitImGUI()
@@ -220,12 +220,12 @@ void ImGUIRenderer::InitImGUI()
 	ImGui_ImplGlfw_InitForVulkan(myWindow, InstallGLFWCallbacks);
 
 	ImGui_ImplVulkan_PipelineInfo pipelineInfo{};
-	pipelineInfo.RenderPass = VkInit::GetRenderPass(Vulkan::RenderStageType::ImGui);
+	pipelineInfo.RenderPass = Vulkan::GetRenderPass(Vulkan::RenderStageType::ImGui);
 	pipelineInfo.Subpass = 0;
 
 
 	ImGui_ImplVulkan_InitInfo InitInfo = {
-		.ApiVersion = VkInit::GetInstanceVersion(),
+		.ApiVersion = Vulkan::GetInstanceVersion(),
 		.Instance = myEngine->GetVulkanInstance(),
 		.PhysicalDevice = myEngine->GetPhysicalDevice(),
 		.Device = myEngine->GetLogicalDevice(),

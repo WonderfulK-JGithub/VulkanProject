@@ -11,7 +11,7 @@ void RenderStage::AddRenderImage(const RenderImage& aRenderImage)
 void RenderStage::CreateFrameBuffers(Vulkan::RenderStageType aType,vk::Extent2D aFrameExtent)
 {
     auto& engine = Engine::GetInstance();
-    VkInit::FrameBufferInput frameInput;
+    Vulkan::FrameBufferInput frameInput;
     frameInput.device = engine.GetLogicalDevice();
     frameInput.frameExtent = aFrameExtent;
     
@@ -25,7 +25,7 @@ void RenderStage::CreateFrameBuffers(Vulkan::RenderStageType aType,vk::Extent2D 
             attachments.push_back(renderImage->GetImageView(i));
         }
 
-        VkInit::CreateFrameBuffer(frameInput,myFrameBuffers[i],attachments,aType);
+        Vulkan::CreateFrameBuffer(frameInput,myFrameBuffers[i],attachments,aType);
     }
 }
 

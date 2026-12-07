@@ -1,7 +1,7 @@
 #include "VkSync.h"
 #include "Util/Logging/Logging.h"
 
-vk::Semaphore VkInit::CreateSemaphore(vk::Device aDevice)
+vk::Semaphore Vulkan::CreateSemaphore(vk::Device aDevice)
 {
     vk::SemaphoreCreateInfo semaphoreInfo{};
     semaphoreInfo.flags = vk::SemaphoreCreateFlags();
@@ -19,7 +19,7 @@ vk::Semaphore VkInit::CreateSemaphore(vk::Device aDevice)
     return{};
 }
 
-vk::Fence VkInit::CreateFence(vk::Device aDevice)
+vk::Fence Vulkan::CreateFence(vk::Device aDevice)
 {
     vk::FenceCreateInfo fenceInfo{};
     fenceInfo.flags = vk::FenceCreateFlags() | vk::FenceCreateFlagBits::eSignaled;

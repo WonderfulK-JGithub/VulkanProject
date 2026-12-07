@@ -12,10 +12,12 @@
 #pragma endregion
 
 void main() {
-	gl_Position = cameraData.viewProjection * InstanceData.instances[gl_InstanceIndex].transform * vec4(vertexPosition, 1.0);
-	gl_Position.y = 1.f - gl_Position.y;
+	vec4 worldPosition = InstanceData.instances[gl_InstanceIndex].transform * vec4(vertexPosition, 1.0);
+	gl_Position = cameraData.viewProjection * worldPosition;
+	gl_Position.y = -gl_Position.y;
 	fragColor = vertexColor;
 	fragTexCoord = vertexTexCoord;
 	fragNormal = normalize((InstanceData.instances[gl_InstanceIndex].transform * vec4(vertexNormal, 0.0)).xyz);
+	fragPosition = worldPosition.xyz;
 	instanceIndex = gl_InstanceIndex;
 }

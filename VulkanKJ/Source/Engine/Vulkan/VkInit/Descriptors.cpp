@@ -4,15 +4,15 @@
 #include "Vulkan/Buffer/VulkanBuffer.h"
 #include "Util/Logging/Logging.h"
 
-namespace VkInit
+namespace Vulkan
 {
 	static std::unordered_map<DescriptorLayoutType, vk::DescriptorSetLayout> localDescriptorSetLayouts;
 }
 
-void VkInit::CreateStageDescriptorSetLayouts()
+void Vulkan::CreateStageDescriptorSetLayouts()
 {
 	{
-		VkInit::DescriptorSetLayoutData input{};
+		Vulkan::DescriptorSetLayoutData input{};
 
 		input.count = 1;
 
@@ -21,11 +21,11 @@ void VkInit::CreateStageDescriptorSetLayouts()
 		input.counts.push_back(1);
 		input.stages.push_back(vk::ShaderStageFlagBits::eVertex | vk::ShaderStageFlagBits::eFragment);
 
-		localDescriptorSetLayouts[DescriptorLayoutType::Camera] = VkInit::MakeDescriptorSetLayout(Engine::GetInstance().GetLogicalDevice(), input);
+		localDescriptorSetLayouts[DescriptorLayoutType::Camera] = Vulkan::MakeDescriptorSetLayout(Engine::GetInstance().GetLogicalDevice(), input);
 	}
 	
 	{
-		VkInit::DescriptorSetLayoutData input{};
+		Vulkan::DescriptorSetLayoutData input{};
 
 		input.count = 1;
 
@@ -34,11 +34,28 @@ void VkInit::CreateStageDescriptorSetLayouts()
 		input.counts.push_back(1);
 		input.stages.push_back(vk::ShaderStageFlagBits::eVertex | vk::ShaderStageFlagBits::eFragment);
 
-		localDescriptorSetLayouts[DescriptorLayoutType::ModelInstance] = VkInit::MakeDescriptorSetLayout(Engine::GetInstance().GetLogicalDevice(), input);
+		localDescriptorSetLayouts[DescriptorLayoutType::ModelInstance] = Vulkan::MakeDescriptorSetLayout(Engine::GetInstance().GetLogicalDevice(), input);
+	}
+	
+	{
+		Vulkan::DescriptorSetLayoutData input{};
+
+		input.count = 2;
+
+		input.indices.push_back(0);
+		input.indices.push_back(1);
+		input.types.push_back(vk::DescriptorType::eUniformBuffer);
+		input.types.push_back(vk::DescriptorType::eStorageBuffer);
+		input.counts.push_back(1);
+		input.counts.push_back(1);
+		input.stages.push_back(vk::ShaderStageFlagBits::eVertex | vk::ShaderStageFlagBits::eFragment);
+		input.stages.push_back(vk::ShaderStageFlagBits::eVertex | vk::ShaderStageFlagBits::eFragment);
+
+		localDescriptorSetLayouts[DescriptorLayoutType::Light] = Vulkan::MakeDescriptorSetLayout(Engine::GetInstance().GetLogicalDevice(), input);
 	}
 }
 
-void VkInit::DestroyStageDescriptorSetLayouts()
+void Vulkan::DestroyStageDescriptorSetLayouts()
 {
 	for (auto& [key,descriptorSetLayout] : localDescriptorSetLayouts)
 	{
@@ -46,12 +63,12 @@ void VkInit::DestroyStageDescriptorSetLayouts()
 	}
 }
 
-vk::DescriptorSetLayout VkInit::GetDescriptorSetLayout(const DescriptorLayoutType aType)
+vk::DescriptorSetLayout Vulkan::GetDescriptorSetLayout(const DescriptorLayoutType aType)
 {
 	return localDescriptorSetLayouts.at(aType);
 }
 
-vk::DescriptorSetLayout VkInit::MakeDescriptorSetLayout(const vk::Device aDevice, const DescriptorSetLayoutData& aInput)
+vk::DescriptorSetLayout Vulkan::MakeDescriptorSetLayout(const vk::Device aDevice, const DescriptorSetLayoutData& aInput)
 {
     std::vector<vk::DescriptorSetLayoutBinding> layoutBindings;
     layoutBindings.reserve(aInput.count);
@@ -84,7 +101,7 @@ vk::DescriptorSetLayout VkInit::MakeDescriptorSetLayout(const vk::Device aDevice
 	return {};
 }
 
-vk::DescriptorPool VkInit::MakeDescriptorPool(const vk::Device aDevice, const uint32_t aSize, const DescriptorSetLayoutData& aInput)
+vk::DescriptorPool Vulkan::MakeDescriptorPool(const vk::Device aDevice, const uint32_t aSize, const DescriptorSetLayoutData& aInput)
 {
 	std::vector<vk::DescriptorPoolSize> poolSizes;
 
@@ -114,7 +131,7 @@ vk::DescriptorPool VkInit::MakeDescriptorPool(const vk::Device aDevice, const ui
 	return vk::DescriptorPool();
 }
 
-vk::DescriptorSet VkInit::AllocateDescriptorSet(const vk::Device aDevice, const vk::DescriptorPool aDescriptorPool, const vk::DescriptorSetLayout aLayout)
+vk::DescriptorSet Vulkan::AllocateDescriptorSet(const vk::Device aDevice, const vk::DescriptorPool aDescriptorPool, const vk::DescriptorSetLayout aLayout)
 {
 	vk::DescriptorSetAllocateInfo allocateInfo;
 
@@ -134,7 +151,7 @@ vk::DescriptorSet VkInit::AllocateDescriptorSet(const vk::Device aDevice, const 
 	return vk::DescriptorSet();
 }
 
-void VkInit::VulkanDescriptorSet::Init(const vk::DescriptorPool aDescriptorPool, const vk::DescriptorSetLayout aLayout)
+void Vulkan::VulkanDescriptorSet::Init(const vk::DescriptorPool aDescriptorPool, const vk::DescriptorSetLayout aLayout)
 {
 	Engine& engine = Engine::GetInstance();
 	
@@ -144,17 +161,17 @@ void VkInit::VulkanDescriptorSet::Init(const vk::DescriptorPool aDescriptorPool,
 	}
 }
 
-vk::DescriptorSet VkInit::VulkanDescriptorSet::GetDescriptorSet() const
+vk::DescriptorSet Vulkan::VulkanDescriptorSet::GetDescriptorSet() const
 {
 	return myDescriptorSets[Engine::GetInstance().GetCurrentSwapchainIndex()];
 }
 
-const std::vector<vk::DescriptorSet>& VkInit::VulkanDescriptorSet::GetAllDescriptorSets() const
+const std::vector<vk::DescriptorSet>& Vulkan::VulkanDescriptorSet::GetAllDescriptorSets() const
 {
 	return myDescriptorSets;
 }
 
-void VkInit::DescriptorWriter::AddDescriptorInfo(const VulkanDescriptorSet& aDescriptorSet, const Vulkan::VulkanBuffer& aBuffer, 
+void Vulkan::DescriptorWriter::AddDescriptorInfo(const VulkanDescriptorSet& aDescriptorSet, const Vulkan::VulkanBuffer& aBuffer, 
 	const vk::DescriptorType aType, const uint32_t aBinding)
 {
 	Engine& engine = Engine::GetInstance();
@@ -175,13 +192,13 @@ void VkInit::DescriptorWriter::AddDescriptorInfo(const VulkanDescriptorSet& aDes
 	}
 }
 
-void VkInit::DescriptorWriter::UpdateDescriptorSets() const
+void Vulkan::DescriptorWriter::UpdateDescriptorSets() const
 {
 	Engine& engine = Engine::GetInstance();
 	engine.GetLogicalDevice().updateDescriptorSets(myWriteOperations[engine.GetCurrentSwapchainIndex()], {});
 }
 
-void VkInit::DescriptorWriter::Reset()
+void Vulkan::DescriptorWriter::Reset()
 {
 	myWriteOperations.clear();
 }

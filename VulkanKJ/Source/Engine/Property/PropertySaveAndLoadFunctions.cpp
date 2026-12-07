@@ -48,6 +48,13 @@ void LoadProperty(glm::vec4& aValue, const nlohmann::json& aJsonData, const char
 void LoadProperty(Wonder::ColorProperty& aValue, const nlohmann::json& aJsonData, const char* aValueName)
 {
 	LOAD_SAFE_GUARD(aJsonData, aValueName);
+	std::array<float, 3> colorData = aJsonData[aValueName].get<std::array<float, 3>>();
+	aValue.color                         = {colorData[0], colorData[1], colorData[2]};
+}
+
+void LoadProperty(Wonder::ColorAlphaProperty& aValue, const nlohmann::json& aJsonData, const char* aValueName)
+{
+	LOAD_SAFE_GUARD(aJsonData, aValueName);
 	std::array<float, 4> colorData = aJsonData[aValueName].get<std::array<float, 4>>();
 	aValue.color                         = {colorData[0], colorData[1], colorData[2], colorData[3]};
 }
@@ -99,6 +106,11 @@ void SaveProperty(const glm::vec4& aValue, nlohmann::json& aJsonData, const char
 }
 
 void SaveProperty(const Wonder::ColorProperty& aValue, nlohmann::json& aJsonData, const char* aValueName)
+{
+	aJsonData[aValueName] = {aValue.color.r, aValue.color.g, aValue.color.b};
+}
+
+void SaveProperty(const Wonder::ColorAlphaProperty& aValue, nlohmann::json& aJsonData, const char* aValueName)
 {
 	aJsonData[aValueName] = {aValue.color.r, aValue.color.g, aValue.color.b, aValue.color.a};
 }

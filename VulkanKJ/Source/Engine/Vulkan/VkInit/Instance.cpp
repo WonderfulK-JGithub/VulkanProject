@@ -8,7 +8,7 @@
 
 static uint32_t localInstanceVersion;
 
-vk::Instance VkInit::MakeInstance(const char* aApplicationName)
+vk::Instance Vulkan::MakeInstance(const char* aApplicationName)
 {
 	uint32_t version{};
 	vkEnumerateInstanceVersion(&version);
@@ -61,8 +61,6 @@ vk::Instance VkInit::MakeInstance(const char* aApplicationName)
 	{
 		return nullptr;
 	}
-	
-	
 
 	vk::InstanceCreateInfo createInfo{}; 
 	
@@ -86,12 +84,12 @@ vk::Instance VkInit::MakeInstance(const char* aApplicationName)
 	return nullptr;
 }
 
-uint32_t VkInit::GetInstanceVersion()
+uint32_t Vulkan::GetInstanceVersion()
 {
 	return localInstanceVersion;
 }
 
-bool VkInit::IsExtensionsSupported(const std::vector<const char*>& aExtensions, const std::vector<const char*>& aLayers)
+bool Vulkan::IsExtensionsSupported(const std::vector<const char*>& aExtensions, const std::vector<const char*>& aLayers)
 {
 	std::vector<vk::ExtensionProperties> supportedExtensions = vk::enumerateInstanceExtensionProperties();
 

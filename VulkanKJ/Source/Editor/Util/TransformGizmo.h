@@ -5,7 +5,7 @@
 #include <imguizmo/ImGuizmo.h>
 #include <Util/Flags.h>
 
-namespace VkInit
+namespace Vulkan
 {
 	struct CameraData;
 }
@@ -26,10 +26,10 @@ namespace Wonder
 	class TransformGizmo
 	{
 	public:
-		bool DrawAndApply(const VkInit::CameraData& aCamera, const glm::mat4x4& aReferenceTransform, glm::mat4x4& aTransformationOutput,
+		bool DrawAndApply(const Vulkan::CameraData& aCamera, const glm::mat4x4& aReferenceTransform, glm::mat4x4& aTransformationOutput,
 			glm::vec2 aViewportPos, glm::vec2 aViewportSize, bool aOrthographic = false, bool aDisplay = true);
 
-		bool DrawAndApplyTranslation(const VkInit::CameraData& aCamera, const glm::vec3& aReferencePosition, glm::vec3& aTranslationOutput,
+		bool DrawAndApplyTranslation(const Vulkan::CameraData& aCamera, const glm::vec3& aReferencePosition, glm::vec3& aTranslationOutput,
 			glm::vec2 aViewportPos, glm::vec2 aViewportSize, bool aOrthographic = false, bool aDisplay = true);
 
 		ImGuizmo::OPERATION& AccessCurrentOperation();

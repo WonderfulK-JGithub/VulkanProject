@@ -1,5 +1,6 @@
 ﻿#pragma once
 #include <cstdint>
+#include <glm/vec2.hpp>
 #include <vulkan/vulkan.hpp>
 
 using RenderImageId = uint32_t;
@@ -25,6 +26,8 @@ public:
     
     vk::ClearValue GetClearValue() const;
     
+    glm::uvec2 GetSize() const;
+    
     bool IsDepthImage() const;
     bool IsInitialized() const;
     bool IsSwapchainImage() const;
@@ -40,6 +43,8 @@ private:
     std::vector<RenderImageId> myIds;
     
     vk::ClearValue myClearValue;
+    
+    glm::uvec2 mySize;
     
     bool myIsDepthImage{};
     bool myIsSwapchainImage{};

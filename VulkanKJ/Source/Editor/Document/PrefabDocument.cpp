@@ -8,6 +8,7 @@
 #include <ECS/Entity.h>
 #include <ECS/View.hpp>
 #include <ECS/Components/Rendering/ModelComponent.h>
+#include <ECS/Components/Rendering/PointLightComponent.h>
 #include <ECS/Reflection/ComponentReflectionUtil.h>
 #include <ECS/Reflection/ComponentType.h>
 #include <ID/IdFunctions.h>
@@ -20,6 +21,7 @@
 #include <Util/PostMaster/EventTypes.h>
 
 #include "EditorGlobals.h"
+#include "Util/DocumentCommon.h"
 
 void Wonder::PrefabDocument::Init(const Filepath& aFilePath)
 {
@@ -35,11 +37,12 @@ void Wonder::PrefabDocument::Init(const Filepath& aFilePath)
     myPanelNames[static_cast<uint32_t>(PanelNames::Viewport)] = "Viewport##Document" + fileName;
     myPanelNames[static_cast<uint32_t>(PanelNames::Hierarchy)] = "Hierarchy##Document" + fileName;
     myPanelNames[static_cast<uint32_t>(PanelNames::Properties)] = "Properties##Document" + fileName;
+	myPanelNames[static_cast<uint32_t>(PanelNames::LightSettings)] = "LightSettings##Document" + fileName;
     
     myWindowFlags = ImGuiWindowFlags_NoMove;
 	
 	SceneRenderer::CreateSceneObjectInfo(mySceneObjectInfo);
-	mySceneObjectInfo.cubemapMaterial = TEST_CUBEMAP_MATERIAL;
+	mySceneObjectInfo.lightSettings.skyboxMaterial = TEST_CUBEMAP_MATERIAL;
     
 	myCameraController.SetPosition(glm::vec3(0.0f, 1.0f, -5.0f));
 	
@@ -64,9 +67,10 @@ void Wonder::PrefabDocument::Update([[maybe_unused]] float aDeltaTime)
 	ECS::ECSScope ecsScope{&myEcs};
 	
 	myClearSelectionOnClick = (ImGui::GetIO().KeyCtrl || ImGui::GetIO().KeyShift) == false;
+	myPickedObjectThisFrame = false;
 	
 	if (MouseInput::IsButtonPressed(MouseInput::MouseButton::Left) && 
-		myPanelInfos[static_cast<uint32_t>(PanelNames::Viewport)] & PanelFlag_Hovered)
+		myPanelInfos[static_cast<uint32_t>(PanelNames::Viewport)] & PanelFlag_Hovered && myGizmo.IsOver() == false)
 	{
 		ECS::Entity clickedEntity =  myEditorViewport.GetSelectedEntity(mySceneObjectInfo);
 		
@@ -79,6 +83,8 @@ void Wonder::PrefabDocument::Update([[maybe_unused]] float aDeltaTime)
 		{
 			mySelection.AddToSelection({myPrefabHeadEntityId,clickedEntity.GetPrefabObjectId()});
 		}
+		
+		myPickedObjectThisFrame = true;
 	}
 	
 	myCameraController.Update(myPanelInfos[static_cast<uint32_t>(PanelNames::Viewport)] & PanelFlag_Hovered);
@@ -107,6 +113,11 @@ void Wonder::PrefabDocument::Update([[maybe_unused]] float aDeltaTime)
 	DisplayTRSEdit();
 	DisplayComponents();
 	DisplayAddComponent();
+	ImGui::End();
+	
+	ImGui::Begin(myPanelNames[static_cast<uint32_t>(PanelNames::LightSettings)].c_str(),nullptr,myWindowFlags);
+	SetPanelInfo(myPanelInfos[static_cast<uint32_t>(PanelNames::LightSettings)]);
+	DisplayLightSettingsEdit(mySceneObjectInfo.lightSettings);
 	ImGui::End();
 	
 	if (ImGui::GetIO().WantTextInput == false)
@@ -263,6 +274,7 @@ void Wonder::PrefabDocument::GenerateSubDocks()
     ImGui::DockBuilderDockWindow(myPanelNames[static_cast<uint32_t>(PanelNames::Hierarchy)].c_str(), left);
     ImGui::DockBuilderDockWindow(myPanelNames[static_cast<uint32_t>(PanelNames::Viewport)].c_str(), center);
     ImGui::DockBuilderDockWindow(myPanelNames[static_cast<uint32_t>(PanelNames::Properties)].c_str(), right);
+	ImGui::DockBuilderDockWindow(myPanelNames[static_cast<uint32_t>(PanelNames::LightSettings)].c_str(), right);
 
     ImGui::DockBuilderFinish(dockSpaceId);
 }
@@ -622,8 +634,8 @@ void Wonder::PrefabDocument::DisplayComponents()
 	const ComponentTypeBase* typeToRemove = nullptr;
 	int changedComponentIndex = -1; 
 	uint64_t changeFlag = 0;
-	uint64_t allowChangeIndex = 67;
-	bool allowChangeValue = false;
+	uint64_t allowChangedIndex = 67;
+	bool allowChangedValue = false;
 	
     for (int componentIndex = 0; componentIndex < static_cast<int>(myDisplayedComponents.size()); ++componentIndex)
     {
@@ -650,7 +662,7 @@ void Wonder::PrefabDocument::DisplayComponents()
         if (open)
         {
             Reflection::globalInfoFlag             = 0;
-        	Reflection::globalAllowChangePropertyIndex = 0;
+        	Reflection::globalAllowChangePropertyIndex = 67;
             Reflection::globalAllowedOverridesFlag = myDisplayedComponents[componentIndex].GetOverridesFlag();
             Reflection::globalOverridesEditFlag    = 0;
             Reflection::globalEditType             = selectedOtherPrefab ? Reflection::EditType::Override : Reflection::EditType::Prefab;
@@ -667,8 +679,8 @@ void Wonder::PrefabDocument::DisplayComponents()
         	{
         		changedComponentIndex = componentIndex;
         		changeFlag = Reflection::globalOverridesEditFlag;
-        		allowChangeValue = Reflection::globalAllowChangePropertyValue;
-        		allowChangeIndex = Reflection::globalAllowChangePropertyIndex;
+        		allowChangedValue = Reflection::globalAllowChangePropertyValue;
+        		allowChangedIndex = Reflection::globalAllowChangePropertyIndex;
         	}
         }
 
@@ -755,10 +767,10 @@ void Wonder::PrefabDocument::DisplayComponents()
 				{
 					ComponentData& componentToUpdate = selectedPrefabObject.components[i];
 					
-					if (selectedOtherPrefab == false && allowChangeIndex != 67)
+					if (selectedOtherPrefab == false && allowChangedIndex != 67)
 					{
-						const uint64_t allowFlag = 1ui64 << allowChangeIndex;
-						if (allowChangeValue)
+						const uint64_t allowFlag = 1ui64 << allowChangedIndex;
+						if (allowChangedValue)
 						{
 							componentToUpdate.AccessOverridesFlag() |= allowFlag;
 						}
@@ -918,7 +930,7 @@ void Wonder::PrefabDocument::DisplayAddComponent()
 
 void Wonder::PrefabDocument::DisplayGizmoEdit()
 {
-	if (mySelection.IsEmpty())
+	if (mySelection.IsEmpty() || myPickedObjectThisFrame)
 	{
 		return;
 	}
@@ -1021,38 +1033,7 @@ void Wonder::PrefabDocument::PrepareRenderInfo()
 	mySceneObjectInfo.linePoints = myLineGrid.GetLinePoints();
 	
 	mySceneObjectInfo.instances.ClearInstances();
-	
-	ECS::View<Goose::TransformComponent, ModelComponent> view;
-	view.ForEachRegistry([&](const size_t aCount,const ECS::Entity* aEntities, const Goose::TransformComponent* aTransforms, 
-		const ModelComponent* aModels)
-	{
-		for (uint32_t i = 0; i < aCount; ++i)
-		{
-			const ModelComponent& modelComponent = aModels[i];
-			const Goose::TransformComponent& transform = aTransforms[i];
-			
-			VkInit::ModelInstance modelInstance;
-			modelInstance.transform = transform;
-			
-			if (mySelection.Contains({.headEntityId = myPrefabHeadEntityId,.prefabObjectId = aEntities[i].GetPrefabObjectId()}))
-			{
-				modelInstance.selected = 1;
-			}
-			else
-			{
-				modelInstance.selected = 0;
-			}
-			
-			if (GetModelRegistry().AssetExists(modelComponent.modelId) && GetMaterialRegistry().AssetExists(modelComponent.materialId))
-			{
-				const ModelAsset& modelAsset = GetModelRegistry().AccessAssetFromID(modelComponent.modelId);
+	mySceneObjectInfo.pointLights.clear();
 
-				for (uint32_t meshIndex = 0; meshIndex < modelAsset.GetMeshes().size(); ++meshIndex)
-				{
-					mySceneObjectInfo.instances.AddInstance(modelComponent.materialId,modelAsset.GetMeshes()[meshIndex].id,modelInstance,
-						aEntities[i].GetID());
-				}
-			}
-		}
-	});
+	AddECSObjectInfo(mySceneObjectInfo,mySelection);
 }

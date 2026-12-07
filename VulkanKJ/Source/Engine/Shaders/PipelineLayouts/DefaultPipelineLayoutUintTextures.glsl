@@ -23,3 +23,23 @@ layout(std430,set = 2, binding = 0) readonly buffer storageBuffer
     ModelInstance instances[];
 } InstanceData;
 
+layout(set = 3,binding = 0) uniform lightUBO
+{
+    vec4 directionalLightVector;
+    vec4 directionalLightColor;
+    uint numPointLights;
+    uint numSpotLights;
+} lightData;
+
+struct PointLightInstance
+{
+    vec3 pointLightPosition;
+    vec3 pointLightColor;
+    float pointLightIntensity;
+    float pointLightRange;
+};
+
+layout(std430,set = 3, binding = 1) readonly buffer pointLightBuffer
+{
+    PointLightInstance instances[];
+} PointLightData;

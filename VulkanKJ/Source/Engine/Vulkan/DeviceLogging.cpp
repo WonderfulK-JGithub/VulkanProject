@@ -3,7 +3,7 @@
 
 #include <iostream>
 
-VKAPI_ATTR VkBool32 VKAPI_CALL VkInit::debugCallback(
+VKAPI_ATTR VkBool32 VKAPI_CALL Vulkan::debugCallback(
 	[[maybe_unused]] vk::DebugUtilsMessageSeverityFlagBitsEXT messageSeverity,
 	[[maybe_unused]] vk::DebugUtilsMessageTypeFlagsEXT messageType,
 	[[maybe_unused]] const vk::DebugUtilsMessengerCallbackDataEXT* pCallbackData,
@@ -14,7 +14,7 @@ VKAPI_ATTR VkBool32 VKAPI_CALL VkInit::debugCallback(
 	return VK_FALSE;
 }
 
-void VkInit::LogDeviceProperties(const vk::PhysicalDevice& aDevice)
+void Vulkan::LogDeviceProperties(const vk::PhysicalDevice& aDevice)
 {
 	vk::PhysicalDeviceProperties properties = aDevice.getProperties();
 	
@@ -49,7 +49,7 @@ void VkInit::LogDeviceProperties(const vk::PhysicalDevice& aDevice)
 	LOG_DEBUG("Device push constant limit: %d",properties.limits.maxPushConstantsSize);
 }
 
-vk::DebugUtilsMessengerEXT VkInit::MakeDebugMessenger(vk::Instance & aInstance, vk::detail::DispatchLoaderDynamic& aDLD)
+vk::DebugUtilsMessengerEXT Vulkan::MakeDebugMessenger(vk::Instance & aInstance, vk::detail::DispatchLoaderDynamic& aDLD)
 {
 	vk::DebugUtilsMessengerCreateInfoEXT createInfo = vk::DebugUtilsMessengerCreateInfoEXT(
 		vk::DebugUtilsMessengerCreateFlagsEXT(),
@@ -62,7 +62,7 @@ vk::DebugUtilsMessengerEXT VkInit::MakeDebugMessenger(vk::Instance & aInstance, 
 	return aInstance.createDebugUtilsMessengerEXT(createInfo, nullptr, aDLD);
 }
 
-void VkInit::LogTransformBits(vk::SurfaceTransformFlagsKHR bits)
+void Vulkan::LogTransformBits(vk::SurfaceTransformFlagsKHR bits)
 {
 	std::vector<std::string> result;
 
@@ -100,7 +100,7 @@ void VkInit::LogTransformBits(vk::SurfaceTransformFlagsKHR bits)
 	}
 }
 
-void VkInit::LogAlphaCompositeBits(vk::CompositeAlphaFlagsKHR bits) {
+void Vulkan::LogAlphaCompositeBits(vk::CompositeAlphaFlagsKHR bits) {
 	std::vector<std::string> result;
 
 	
@@ -123,7 +123,7 @@ void VkInit::LogAlphaCompositeBits(vk::CompositeAlphaFlagsKHR bits) {
 	}
 }
 
-void VkInit::LogImageUsageBits(vk::ImageUsageFlags bits) {
+void Vulkan::LogImageUsageBits(vk::ImageUsageFlags bits) {
 	std::vector<std::string> result;
 
 	
@@ -176,7 +176,7 @@ void VkInit::LogImageUsageBits(vk::ImageUsageFlags bits) {
 	}
 }
 
-void VkInit::LogPresentMode(vk::PresentModeKHR presentMode) {
+void Vulkan::LogPresentMode(vk::PresentModeKHR presentMode) {
 	std::string result;
 
 	if (presentMode == vk::PresentModeKHR::eImmediate) {

@@ -3,7 +3,7 @@
 
 #include "Util/Logging/Logging.h"
 
-vk::CommandPool VkInit::MakeCommandPool(vk::Device aDevice, vk::PhysicalDevice aPhysicalDevice, vk::SurfaceKHR aSurface)
+vk::CommandPool Vulkan::MakeCommandPool(vk::Device aDevice, vk::PhysicalDevice aPhysicalDevice, vk::SurfaceKHR aSurface)
 {
     QueueFamilyIndices queueFamilyIndices = FindQueueFamilies(aPhysicalDevice, aSurface);
 
@@ -23,7 +23,7 @@ vk::CommandPool VkInit::MakeCommandPool(vk::Device aDevice, vk::PhysicalDevice a
     return {};
 }
 
-vk::CommandBuffer VkInit::MakeCommandBuffer(vk::Device aDevice, vk::CommandPool aCommandPool)
+vk::CommandBuffer Vulkan::MakeCommandBuffer(vk::Device aDevice, vk::CommandPool aCommandPool)
 {
     vk::CommandBufferAllocateInfo allocInfo{};
     allocInfo.commandPool = aCommandPool;
@@ -42,7 +42,7 @@ vk::CommandBuffer VkInit::MakeCommandBuffer(vk::Device aDevice, vk::CommandPool 
     return {};
 }
 
-void VkInit::MakeFrameCommandBuffers(const CommandBufferInput& aInput)
+void Vulkan::MakeFrameCommandBuffers(const CommandBufferInput& aInput)
 {
 
     for (int i = 0; i < aInput.frames.size(); i++)

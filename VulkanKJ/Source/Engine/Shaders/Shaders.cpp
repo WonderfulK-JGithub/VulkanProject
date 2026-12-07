@@ -7,9 +7,11 @@
 #include "Util/Logging/Logging.h"
 #include <shaderc/shaderc.hpp>
 
+#include "Engine.h"
 #include "imgui.h"
 #include "ShaderCompilation.h"
 #include "ShaderReflection.h"
+#include "AssetManagement/Loaders/MaterialBuildQueue.h"
 #include "Util/DebugUtilities.h"
 #include "Util/ImGuiUtil.h"
 
@@ -133,45 +135,13 @@ void Vulkan::DestroyAllModules(vk::Device aDevice)
     }
 }
 
-void Vulkan::DisplayDebugTap()
+void Vulkan::DisplayDebugTab()
 {
     if (DebugUtilities::BeginDebugTabItem("Shaders"))
     {
         if (ImGui::Button("Compile all shaders"))
         {
-            Filepath shaderFolderPath = Wonder::GetSourcePath() / "Engine/Shaders";
-            Filepath spvDirectory = Wonder::GetBinPath() / "Shaders";
-            
-            if (exists(spvDirectory) == false)
-            {
-                std::filesystem::create_directory(spvDirectory);
-            }
-            
-            for (auto& item : std::filesystem::recursive_directory_iterator(shaderFolderPath))
-            {
-                const Filepath extension = item.path().extension();
-                Filepath targetFileName = item.path().filename().replace_extension();
-                
-                shaderc_shader_kind shaderKind{};
-                if (extension == ".vert")
-                {
-                    targetFileName += "_V";
-                    shaderKind = shaderc_shader_kind::shaderc_glsl_default_vertex_shader;
-                }
-                else if (extension == ".frag")
-                {
-                    targetFileName += "_F";
-                    shaderKind = shaderc_shader_kind::shaderc_glsl_default_fragment_shader;
-                }
-                else
-                {
-                    continue;
-                }
-                
-                targetFileName.replace_extension(".spv");
-                
-                CompileShader(item.path().string(),(spvDirectory / targetFileName).string(),shaderKind);
-            }
+            Internal::CompileAllShaders();
         }
         
         Wonder::ImGuiUtil::ThickSeparator(3.f);
@@ -274,4 +244,59 @@ void Vulkan::Internal::LoadAllShaderNamesAndPaths()
     }
     
     localHasLoadedNames = true;
+}
+
+void Vulkan::Internal::CompileAllShaders()
+{
+    Filepath shaderFolderPath = Wonder::GetSourcePath() / "Engine/Shaders";
+    Filepath spvDirectory = Wonder::GetBinPath() / "Shaders";
+    
+    if (exists(spvDirectory) == false)
+    {
+        std::filesystem::create_directory(spvDirectory);
+    }
+    
+    for (auto& item : std::filesystem::recursive_directory_iterator(shaderFolderPath))
+    {
+        const Filepath extension = item.path().extension();
+        Filepath targetFileName = item.path().filename().replace_extension();
+        
+        shaderc_shader_kind shaderKind{};
+        if (extension == ".vert")
+        {
+            targetFileName += "_V";
+            shaderKind = shaderc_glsl_default_vertex_shader;
+        }
+        else if (extension == ".frag")
+        {
+            targetFileName += "_F";
+            shaderKind = shaderc_glsl_default_fragment_shader;
+        }
+        else
+        {
+            continue;
+        }
+        
+        targetFileName.replace_extension(".spv");
+        
+        if (CompileShader(item.path().string(),(spvDirectory / targetFileName).string(),shaderKind))
+        {
+            ShaderReflection::GetShaderReflectionInfo(item.path(),true);
+        
+            ReloadModule(item.path().filename(),Engine::GetInstance().GetLogicalDevice(),GetShaderStage(item.path().filename().extension()));
+            Tga::StringId shaderId = Tga::StringRegistry::RegisterOrGetString(item.path().filename().string());
+
+            auto& materials = Wonder::GetMaterialRegistry().AccessAssetMap();
+            
+            for (uint32_t i = 0; i < materials.size(); i++)
+            {
+                auto& material = materials.data()[i];
+                if (material.AccessVertexShaderName() == shaderId || material.AccessFragmentShaderName() == shaderId)
+                {
+                    material.AdjustPushConstantsToReflection();
+                    MaterialBuildQueue::AddMaterialToQueue(materials.dataKeys()[i]);
+                }
+            }
+        }
+    }
 }

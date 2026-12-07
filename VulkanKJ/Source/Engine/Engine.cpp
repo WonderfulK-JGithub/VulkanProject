@@ -35,8 +35,8 @@ namespace Wonder
 
 
 Engine::Engine(int aWidth, int aHeight, GLFWwindow* aWindow) {
-	width = aWidth;
-	height = aHeight;
+	myWidth = aWidth;
+	myHeight = aHeight;
 	myWindow = aWindow;
 
 	localCurrentEngine = this;
@@ -75,37 +75,37 @@ void Engine::CalculateFrameRate()
 
 void Engine::MakeDevice()
 {
-	myPhysicalDevice = VkInit::ChoosePhysicalDevice(myInstance);
-	myQueFamilyIndices = VkInit::FindQueueFamilies(myPhysicalDevice, mySurface);
+	myPhysicalDevice = Vulkan::ChoosePhysicalDevice(myInstance);
+	myQueFamilyIndices = Vulkan::FindQueueFamilies(myPhysicalDevice, mySurface);
 	
-	myLogicalDevice = VkInit::CreateLogicalDevice(myPhysicalDevice,mySurface);
-	myGraphicsQueue = VkInit::GetGraphicsQueue(myPhysicalDevice,myLogicalDevice,mySurface);
-	myPresentQueue = VkInit::GetPresentQueue(myPhysicalDevice, myLogicalDevice, mySurface);
+	myLogicalDevice = Vulkan::CreateLogicalDevice(myPhysicalDevice,mySurface);
+	myGraphicsQueue = Vulkan::GetGraphicsQueue(myPhysicalDevice,myLogicalDevice,mySurface);
+	myPresentQueue = Vulkan::GetPresentQueue(myPhysicalDevice, myLogicalDevice, mySurface);
 
 	MakeSwapchain();
 }
 
 void Engine::MakeSwapchain()
 {
-	width = 0;
-	height = 0;
+	myWidth = 0;
+	myHeight = 0;
 
-	while (width == 0 || height == 0)
+	while (myWidth == 0 || myHeight == 0)
 	{
-		glfwGetFramebufferSize(myWindow, &width, &height);
+		glfwGetFramebufferSize(myWindow, &myWidth, &myHeight);
 		glfwWaitEvents();
 	}
 	
-	mySwapchainInfo = VkInit::CreateSwapchain(myLogicalDevice, myPhysicalDevice, mySurface, width, height);
+	mySwapchainInfo = Vulkan::CreateSwapchain(myLogicalDevice, myPhysicalDevice, mySurface, myWidth, myHeight);
 	
 	myMaxFramesInFlight = static_cast<int>(mySwapchainInfo.frames.size());
 
-	for (VkInit::SwapchainFrame& frame : mySwapchainInfo.frames)
+	for (Vulkan::SwapchainFrame& frame : mySwapchainInfo.frames)
 	{
 		frame.logicalDevice = myLogicalDevice;
 		frame.physicalDevice = myPhysicalDevice;
-		frame.width = width;
-		frame.height = height;
+		frame.width = myWidth;
+		frame.height = myHeight;
 	}
 	
 	Vulkan::SetResolution(Vulkan::SWAPCHAIN_RESOLUTION_ID,mySwapchainInfo.extent);
@@ -121,19 +121,19 @@ void Engine::RecreateSwapchain()
 	MakeRenderTargets();
 	MakeFrameResources();
 
-	VkInit::CommandBufferInput commandInput{ myLogicalDevice,myCommandPool,mySwapchainInfo.frames };
-	VkInit::MakeFrameCommandBuffers(commandInput);
+	Vulkan::CommandBufferInput commandInput{ myLogicalDevice,myCommandPool,mySwapchainInfo.frames };
+	Vulkan::MakeFrameCommandBuffers(commandInput);
 }
 
 
 void Engine::MakeInstance()
 {
-	myInstance = VkInit::MakeInstance("application");
+	myInstance = Vulkan::MakeInstance("application");
 
 	myDLD = vk::detail::DispatchLoaderDynamic(myInstance, vkGetInstanceProcAddr);
 
 #ifdef USE_VALIDATION_LAYER
-	myDebugMessenger = VkInit::MakeDebugMessenger(myInstance, myDLD);
+	myDebugMessenger = Vulkan::MakeDebugMessenger(myInstance, myDLD);
 #endif
 	
 	VkSurfaceKHR cStyleSurface;
@@ -152,15 +152,15 @@ void Engine::FinalizeSetup()
 {
 	ShaderReflection::InitializeDefaultValues();
 	
-	VkInit::CreateStageDescriptorSetLayouts();
+	Vulkan::CreateStageDescriptorSetLayouts();
 	Vulkan::CreateVertexInputInfos();
-	VkInit::CreateRenderPasses(myLogicalDevice, mySwapchainInfo.format, mySwapchainInfo.depthFormat);
+	Vulkan::CreateRenderPasses(myLogicalDevice, mySwapchainInfo.format, mySwapchainInfo.depthFormat);
 	Vulkan::CreateSamplers();
 	
-	VkInit::DescriptorSetLayoutData descriptorSetInput;
+	Vulkan::DescriptorSetLayoutData descriptorSetInput;
 	descriptorSetInput.count = 1;
 	descriptorSetInput.types.push_back(vk::DescriptorType::eCombinedImageSampler);
-	myTextureDescriptorPool = VkInit::MakeDescriptorPool(myLogicalDevice, Vulkan::MAX_TEXTURES + Vulkan::MAX_CUBE_MAPS, descriptorSetInput);
+	myTextureDescriptorPool = Vulkan::MakeDescriptorPool(myLogicalDevice, Vulkan::MAX_TEXTURES + Vulkan::MAX_CUBE_MAPS, descriptorSetInput);
 	myTextureDescriptor.Init();
 	
 	Vulkan::CreatePipelineLayouts();
@@ -171,12 +171,12 @@ void Engine::FinalizeSetup()
 	
 	MakeRenderTargets();
 
-	myCommandPool = VkInit::MakeCommandPool(myLogicalDevice, myPhysicalDevice, mySurface);
+	myCommandPool = Vulkan::MakeCommandPool(myLogicalDevice, myPhysicalDevice, mySurface);
 
-	VkInit::CommandBufferInput commandInput{ myLogicalDevice,myCommandPool,mySwapchainInfo.frames };
-	myMainCommandBuffer = VkInit::MakeCommandBuffer(commandInput.device, commandInput.commandPool);
+	Vulkan::CommandBufferInput commandInput{ myLogicalDevice,myCommandPool,mySwapchainInfo.frames };
+	myMainCommandBuffer = Vulkan::MakeCommandBuffer(commandInput.device, commandInput.commandPool);
 
-	VkInit::MakeFrameCommandBuffers(commandInput);
+	Vulkan::MakeFrameCommandBuffers(commandInput);
 
 	MakeFrameResources();
 }
@@ -187,9 +187,9 @@ void Engine::MakeFrameResources()
 	{
 		auto& frame = mySwapchainInfo.frames[i];
 
-		frame.inFlightFence = VkInit::CreateFence(myLogicalDevice);
-		frame.imageAvailable = VkInit::CreateSemaphore(myLogicalDevice);
-		frame.renderFinnished = VkInit::CreateSemaphore(myLogicalDevice);
+		frame.inFlightFence = Vulkan::CreateFence(myLogicalDevice);
+		frame.imageAvailable = Vulkan::CreateSemaphore(myLogicalDevice);
+		frame.renderFinnished = Vulkan::CreateSemaphore(myLogicalDevice);
 	}
 }
 
@@ -253,7 +253,7 @@ Engine::~Engine() {
 
 	myLogicalDevice.destroyCommandPool(myCommandPool);
 
-	VkInit::DestroyRenderPasses(myLogicalDevice);
+	Vulkan::DestroyRenderPasses(myLogicalDevice);
 
 	DestroySwapchain();
 	DestroyRenderTargets();
@@ -261,7 +261,7 @@ Engine::~Engine() {
 	SceneRenderer::DestroySceneObjectInfo(mySceneObjectInfo);
 	SceneRenderer::Destroy();
 
-	VkInit::DestroyStageDescriptorSetLayouts();
+	Vulkan::DestroyStageDescriptorSetLayouts();
 
 	delete myMeshPool;
 
@@ -322,7 +322,7 @@ void Engine::RenderImGui()
 	Goose::Logging::Internal::DisplayStats();
 	
 	const vk::CommandBuffer commandBuffer = mySwapchainInfo.frames[myImageIndex].commandBuffer;
-	myImGuiStage.StartRenderPass(commandBuffer,VkInit::GetRenderPass(Vulkan::RenderStageType::ImGui),mySwapchainInfo.extent);
+	myImGuiStage.StartRenderPass(commandBuffer,Vulkan::GetRenderPass(Vulkan::RenderStageType::ImGui),mySwapchainInfo.extent);
 	
 	myImguiRenderer.EndFrame(commandBuffer);
 	
@@ -493,7 +493,7 @@ void Engine::RenderScene(VkScene* aScene)
 		mySceneObjectInfo.cameraData.forward = view[2];
 	}
 	
-	mySceneObjectInfo.cubemapMaterial = Wonder::TEST_CUBEMAP_MATERIAL;
+	mySceneObjectInfo.lightSettings.skyboxMaterial = Wonder::TEST_CUBEMAP_MATERIAL;
 	
 	mySceneObjectInfo.instances.ClearInstances();
 	
@@ -562,7 +562,7 @@ vk::SurfaceKHR Engine::GetSurface() const
 	return mySurface;
 }
 
-const std::vector<VkInit::SwapchainFrame>& Engine::GetSwapchainFrames()
+const std::vector<Vulkan::SwapchainFrame>& Engine::GetSwapchainFrames()
 {
 	return mySwapchainInfo.frames;
 }
@@ -592,6 +592,11 @@ vk::DescriptorPool Engine::GetTextureDescriptorPool() const
 	return myTextureDescriptorPool;
 }
 
+glm::uvec2 Engine::GetWindowSize() const
+{
+	return {static_cast<uint32_t>(myWidth), static_cast<uint32_t>(myHeight)};
+}
+
 vk::Format Engine::GetSwapchainColorFormat() const
 {
 	return mySwapchainInfo.format;
@@ -612,7 +617,7 @@ uint32_t Engine::GetCurrentSwapchainIndex() const
 	return myFrameNumber;
 }
 
-VkInit::QueueFamilyIndices Engine::GetQueueFamilyIndices() const
+Vulkan::QueueFamilyIndices Engine::GetQueueFamilyIndices() const
 {
 	return myQueFamilyIndices;
 }

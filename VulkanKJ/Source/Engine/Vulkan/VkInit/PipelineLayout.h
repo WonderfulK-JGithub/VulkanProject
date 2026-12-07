@@ -19,8 +19,9 @@ namespace Vulkan
     
     struct DescriptorSetCollection
     {
-        VkInit::VulkanDescriptorSet globalDescriptorSet;
-        VkInit::VulkanDescriptorSet modelInstanceDescriptorSet;
+        Vulkan::VulkanDescriptorSet globalDescriptorSet;
+        Vulkan::VulkanDescriptorSet modelInstanceDescriptorSet;
+        Vulkan::VulkanDescriptorSet lightDataDescriptorSet;
     };
 	
     void BindPipelineLayout(vk::CommandBuffer aCommandBuffer, const DescriptorSetCollection& aDescriptorSets, PipelineLayoutType aType);

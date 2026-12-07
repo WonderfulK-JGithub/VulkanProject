@@ -51,6 +51,7 @@ namespace PropertyEdit
 	uint8_t DisplayImGuiPropertyEdit(glm::vec2& aData, const char* aLabel);
 	uint8_t DisplayImGuiPropertyEdit(glm::vec3& aData, const char* aLabel);
 	uint8_t DisplayImGuiPropertyEdit(glm::vec4& aData, const char* aLabel);
+	uint8_t DisplayImGuiPropertyEdit(Wonder::ColorAlphaProperty& aData, const char* aLabel);
 	uint8_t DisplayImGuiPropertyEdit(Wonder::ColorProperty& aData, const char* aLabel);
 	uint8_t DisplayImGuiPropertyEdit(std::string& aData, const char* aLabel);
 	uint8_t DisplayImGuiPropertyEdit(Tga::StringId& aData, const char* aLabel);

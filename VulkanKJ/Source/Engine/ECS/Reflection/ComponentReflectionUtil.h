@@ -129,7 +129,7 @@ namespace Wonder::Reflection
 					ImGui::Unindent(20.0f);
 				}
 				
-				if (propertyInfoFlag & InfoFlag_EditEnded)
+				if (propertyInfoFlag & InfoFlag_ChangedValue)
 				{
 					globalOverridesEditFlag |= (1ui64 << globalPropertyIndex);
 				}

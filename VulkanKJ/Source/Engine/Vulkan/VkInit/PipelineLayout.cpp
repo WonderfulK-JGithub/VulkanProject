@@ -40,8 +40,9 @@ namespace Vulkan
         localPipelineLayouts[PipelineLayoutType::DefaultPipeline] = MakePipelineLayout(logicalDevice,
         { 
             TextureDescriptor::GetInstance().GetDescriptorSetLayout(),
-            VkInit::GetDescriptorSetLayout(VkInit::DescriptorLayoutType::Camera),
-            VkInit::GetDescriptorSetLayout(VkInit::DescriptorLayoutType::ModelInstance),
+            Vulkan::GetDescriptorSetLayout(Vulkan::DescriptorLayoutType::Camera),
+            Vulkan::GetDescriptorSetLayout(Vulkan::DescriptorLayoutType::ModelInstance),
+            Vulkan::GetDescriptorSetLayout(Vulkan::DescriptorLayoutType::Light),
         });
     }
 
@@ -74,6 +75,8 @@ namespace Vulkan
                 aDescriptorSets.globalDescriptorSet.GetDescriptorSet(),{});
                 aCommandBuffer.bindDescriptorSets(vk::PipelineBindPoint::eGraphics, pipelineLayout, 2, 
                 aDescriptorSets.modelInstanceDescriptorSet.GetDescriptorSet(),{});
+                aCommandBuffer.bindDescriptorSets(vk::PipelineBindPoint::eGraphics, pipelineLayout, 3, 
+                    aDescriptorSets.lightDataDescriptorSet.GetDescriptorSet(),{});
                 
             }
                 break;

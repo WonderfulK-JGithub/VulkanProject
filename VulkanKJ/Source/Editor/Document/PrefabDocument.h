@@ -22,6 +22,7 @@ namespace Wonder
             Hierarchy,
             Viewport,
             Properties,
+            LightSettings,
             Count,
         };
         
@@ -71,6 +72,7 @@ namespace Wonder
         
         bool myAnyHierarchyObjectHovered{};
         bool myClearSelectionOnClick{};
+        bool myPickedObjectThisFrame{};
         
         ECS::EntityID myPrefabHeadEntityId{123};
         

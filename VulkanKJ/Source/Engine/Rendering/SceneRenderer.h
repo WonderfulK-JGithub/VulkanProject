@@ -5,10 +5,18 @@
 #include "Vulkan/Buffer/VulkanBuffer.h"
 #include "Vulkan/VkInit/Descriptors.h"
 #include "Vulkan/VkInit/PipelineLayout.h"
+#include "Vulkan/RenderStructs.h"
 
 namespace SceneRenderer
 {
     constexpr uint32_t MAX_LINE_COUNT = 50000;
+    
+    struct LightSettings
+    {
+        Wonder::MaterialId skyboxMaterial = Wonder::TEST_CUBEMAP_MATERIAL;
+        glm::vec3 directionalLightDirection{1.f, 0.f, 0.f};
+        glm::vec3 directionalLightColor{1.f,1.f,1.f};
+    };
     
     struct SceneImageInfo
     {
@@ -20,6 +28,7 @@ namespace SceneRenderer
         RenderImage idSelectionImage;
         
         RenderStage cubemapStage;
+        RenderStage prePassStage;
         RenderStage forwardStage;
         RenderStage idStage;
         RenderStage selectionStage;
@@ -32,17 +41,21 @@ namespace SceneRenderer
     {
         Wonder::ModelInstanceContainer instances;
         std::vector<Vulkan::LineVertex> linePoints;
+        std::vector<Vulkan::PointLightInstance> pointLights;
         
-        VkInit::CameraData cameraData;
+        Vulkan::CameraData cameraData;
         
-        Wonder::MaterialId cubemapMaterial;
+        LightSettings lightSettings;
         
         Vulkan::VulkanBuffer cameraDataBuffer;
         Vulkan::VulkanBuffer instanceBuffer;
         Vulkan::VulkanBuffer lineVertexBuffer;
+        
+        Vulkan::VulkanBuffer lightDataBuffer;
+        Vulkan::VulkanBuffer pointLightBuffer;
 	
         Vulkan::DescriptorSetCollection descriptorSetCollection;
-        VkInit::DescriptorWriter descriptorWriter;
+        Vulkan::DescriptorWriter descriptorWriter;
         
         std::vector<ECS::EntityID> entityIDs;
     };
@@ -61,8 +74,10 @@ namespace SceneRenderer
     namespace Internal
     {
         void Prepare(vk::CommandBuffer aCommandBuffer,SceneObjectInfo& aObjectInfo);
+        void SetUpViewportAndScissor(vk::CommandBuffer aCommandBuffer,const SceneImageInfo& aImageInfo);
         
         void RenderCubemap(vk::CommandBuffer aCommandBuffer,SceneImageInfo& aImageInfo,const SceneObjectInfo& aObjectInfo);
+        void RenderPrePass(vk::CommandBuffer aCommandBuffer,SceneImageInfo& aImageInfo,const SceneObjectInfo& aObjectInfo);
         void RenderForward(vk::CommandBuffer aCommandBuffer,SceneImageInfo& aImageInfo,const SceneObjectInfo& aObjectInfo);
         void RenderId(vk::CommandBuffer aCommandBuffer,SceneImageInfo& aImageInfo,const SceneObjectInfo& aObjectInfo);
         void RenderSelection(vk::CommandBuffer aCommandBuffer,SceneImageInfo& aImageInfo,const SceneObjectInfo& aObjectInfo);

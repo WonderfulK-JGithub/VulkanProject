@@ -22,8 +22,11 @@ void CameraController::SetProjection(const float aWidth,const float aHeight)
     //myProjection[1][1] *= -1.f;
 }
 
-void CameraController::Update(bool aHovered)
+void CameraController::Update(const bool aHovered)
 {
+    constexpr float moveSpeed = 5.0f;
+    constexpr float speedMultiplier = 3.0f;
+    
     float deltaTime = Engine::GetInstance().GetDeltaTime();
     if (MouseInput::IsButtonDown(MouseInput::MouseButton::Right))
     {
@@ -39,7 +42,16 @@ void CameraController::Update(bool aHovered)
         float forward = (KeyboardInput::IsKeyDown(KeyboardInput::Keycode::W) ? 1.0f : 0.0f) - 
             (KeyboardInput::IsKeyDown(KeyboardInput::Keycode::S) ? 1.0f : 0.0f);
         
-        float speed = deltaTime * 3;
+        float speed = deltaTime * moveSpeed;
+        
+        if (KeyboardInput::IsKeyDown(KeyboardInput::Keycode::Shift))
+        {
+            speed *= speedMultiplier;
+        }
+        if (KeyboardInput::IsKeyDown(KeyboardInput::Keycode::Control))
+        {
+            speed /= speedMultiplier;
+        }
         
         Wonder::CopyMatrixRotation(myTransform,glm::yawPitchRoll(myRotation.y,myRotation.x,myRotation.z));
         
@@ -93,6 +105,7 @@ void CameraController::SetSceneCameraInfo(SceneRenderer::SceneObjectInfo& aScene
     aSceneObjectInfo.cameraData.right = myTransform[0];
     aSceneObjectInfo.cameraData.up = myTransform[1];
     aSceneObjectInfo.cameraData.forward = myTransform[2];
+    aSceneObjectInfo.cameraData.position = myTransform[3];
 }
 
 glm::mat4x4 CameraController::GetView() const
@@ -110,7 +123,7 @@ const glm::mat4x4& CameraController::GetTransform() const
     return myTransform;
 }
 
-VkInit::CameraData& CameraController::GetCameraData()
+Vulkan::CameraData& CameraController::GetCameraData()
 {
     return myCameraData;
 }

@@ -6,7 +6,7 @@
 #include "Vulkan/Image/Image.h"
 #include "Util/Logging/Logging.h"
 
-vk::SurfaceFormatKHR VkInit::ChooseSwapchainSurfaceFormat(const std::vector<vk::SurfaceFormatKHR>& aFormats)
+vk::SurfaceFormatKHR Vulkan::ChooseSwapchainSurfaceFormat(const std::vector<vk::SurfaceFormatKHR>& aFormats)
 {
 	constexpr vk::Format preferedFormat = vk::Format::eB8G8R8A8Unorm;
 
@@ -21,7 +21,7 @@ vk::SurfaceFormatKHR VkInit::ChooseSwapchainSurfaceFormat(const std::vector<vk::
 	return aFormats.front();
 }
 
-vk::PresentModeKHR VkInit::ChooseSwapchainPresentMode(const std::vector<vk::PresentModeKHR>& aPresentModes)
+vk::PresentModeKHR Vulkan::ChooseSwapchainPresentMode(const std::vector<vk::PresentModeKHR>& aPresentModes)
 {
 	constexpr vk::PresentModeKHR preferedPresentMode = vk::PresentModeKHR::eMailbox;
 
@@ -36,7 +36,7 @@ vk::PresentModeKHR VkInit::ChooseSwapchainPresentMode(const std::vector<vk::Pres
 	return aPresentModes.front();
 }
 
-vk::Extent2D VkInit::ChooseSwapchainExtent(uint32_t aWidth, uint32_t aHeight, vk::SurfaceCapabilitiesKHR aCapabilities)
+vk::Extent2D Vulkan::ChooseSwapchainExtent(uint32_t aWidth, uint32_t aHeight, vk::SurfaceCapabilitiesKHR aCapabilities)
 {
 	if (aCapabilities.currentExtent.width != UINT32_MAX) {
 		return aCapabilities.currentExtent;
@@ -57,7 +57,7 @@ vk::Extent2D VkInit::ChooseSwapchainExtent(uint32_t aWidth, uint32_t aHeight, vk
 	return extent;
 }
 
-VkInit::SwapchainSupportDetails VkInit::GetSwapchainSupport(const vk::PhysicalDevice& aDevice, const vk::SurfaceKHR& aSurface)
+Vulkan::SwapchainSupportDetails Vulkan::GetSwapchainSupport(const vk::PhysicalDevice& aDevice, const vk::SurfaceKHR& aSurface)
 {
 	SwapchainSupportDetails support;
 
@@ -114,7 +114,7 @@ VkInit::SwapchainSupportDetails VkInit::GetSwapchainSupport(const vk::PhysicalDe
 	return support;
 }
 
-VkInit::SwapchainInfo VkInit::CreateSwapchain(vk::Device aLogicalDevice, vk::PhysicalDevice aPhysicalDevice, const vk::SurfaceKHR& aSurface, int aWidth, int aHeight)
+Vulkan::SwapchainInfo Vulkan::CreateSwapchain(vk::Device aLogicalDevice, vk::PhysicalDevice aPhysicalDevice, const vk::SurfaceKHR& aSurface, int aWidth, int aHeight)
 {
 	SwapchainSupportDetails support = GetSwapchainSupport(aPhysicalDevice, aSurface);
 
@@ -181,7 +181,7 @@ VkInit::SwapchainInfo VkInit::CreateSwapchain(vk::Device aLogicalDevice, vk::Phy
 	return bundle;
 }
 
-void VkInit::SwapchainFrame::Destroy()
+void Vulkan::SwapchainFrame::Destroy()
 {
 	logicalDevice.destroyFence(inFlightFence);
 	logicalDevice.destroySemaphore(imageAvailable);

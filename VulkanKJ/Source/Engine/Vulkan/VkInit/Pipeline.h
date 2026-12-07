@@ -4,7 +4,7 @@
 #include "DepthStencil.h"
 #include "../RenderStructs.h"
 #include "../VkMesh.h"
-namespace VkInit
+namespace Vulkan
 {
 	enum class PipelineType
 	{

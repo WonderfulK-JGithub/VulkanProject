@@ -2,10 +2,21 @@
 
 #include "Engine.h"
 
+Vulkan::VulkanBuffer::~VulkanBuffer()
+{
+    if (myBuffers.empty() == false)
+    {
+        LOG_ERROR("Forgot to call VulkanBuffer::Destroy(), buffer with size %u, type %u",mySize,myUsageFlags);
+    }
+}
+
 void Vulkan::VulkanBuffer::Init(const size_t aSize, const vk::BufferUsageFlagBits aBufferType)
 {
     Engine& engine = Engine::GetInstance();
 
+    mySize       = static_cast<uint32_t>(aSize);
+    myUsageFlags = aBufferType;
+    
     for (uint32_t i = 0; i < engine.GetSwapchainFrames().size(); ++i)
     {
         Vulkan::BufferCreationInput input;

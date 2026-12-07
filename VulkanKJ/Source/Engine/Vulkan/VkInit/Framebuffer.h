@@ -4,7 +4,7 @@
 #include <vector>
 #include "Pipeline.h"
 
-namespace VkInit
+namespace Vulkan
 {
 	struct FrameBufferInput
 	{

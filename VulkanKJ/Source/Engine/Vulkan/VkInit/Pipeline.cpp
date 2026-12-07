@@ -5,7 +5,7 @@
 #include "RenderPass.h"
 #include "Util/Logging/Logging.h"
 
-vk::Pipeline VkInit::MakeGraphicsPipeline(const GraphicsPipelineInBundle& aSpecification)
+vk::Pipeline Vulkan::MakeGraphicsPipeline(const GraphicsPipelineInBundle& aSpecification)
 {
     using namespace Internal;
     
@@ -18,31 +18,45 @@ vk::Pipeline VkInit::MakeGraphicsPipeline(const GraphicsPipelineInBundle& aSpeci
         MakeLineInputAssemblyInfo() : MakeDefaultInputAssemblyInfo();
     pipelineInfo.pInputAssemblyState = &inputAssemblyInfo;
 
+#ifdef ADD_VIEWPORT_AND_SCISSOR_TO_PIPELINE
     vk::Viewport viewPort = MakeViewport(aSpecification);
     
     vk::Rect2D scissor = MakeScissor(aSpecification);
 
     vk::PipelineViewportStateCreateInfo viewPortStateInfo = MakeViewportStateInfo(viewPort,scissor);
+    
+#else
+    vk::PipelineViewportStateCreateInfo viewPortStateInfo{};
+    viewPortStateInfo.flags = vk::PipelineViewportStateCreateFlags();
+    viewPortStateInfo.viewportCount = 1;
+    viewPortStateInfo.scissorCount = 1;
+#endif
+    
     pipelineInfo.pViewportState = &viewPortStateInfo;
-
+    
     vk::PipelineRasterizationStateCreateInfo rasterizerInfo = MakeRasterizerInfo();
     pipelineInfo.pRasterizationState = &rasterizerInfo;
 
     std::vector<vk::PipelineShaderStageCreateInfo> shaderStages;
-
+    
     shaderStages.push_back(Vulkan::GetShaderInfo(aSpecification.vertexShaderfilePath,aSpecification.device, vk::ShaderStageFlagBits::eVertex));
-    shaderStages.push_back(Vulkan::GetShaderInfo(aSpecification.fragmentShaderfilePath, aSpecification.device, vk::ShaderStageFlagBits::eFragment));
-
+    
+    if (aSpecification.fragmentShaderfilePath.empty() == false)
+    {
+        shaderStages.push_back(Vulkan::GetShaderInfo(aSpecification.fragmentShaderfilePath, aSpecification.device, vk::ShaderStageFlagBits::eFragment));
+    }
+    
     pipelineInfo.stageCount = static_cast<uint32_t>(shaderStages.size());
     pipelineInfo.pStages    = shaderStages.data();
-
+    
     vk::PipelineDepthStencilStateCreateInfo depthInfo = GetDepthStencilInfo(aSpecification.depthStencilType);
     pipelineInfo.pDepthStencilState = &depthInfo;
 
     vk::PipelineMultisampleStateCreateInfo multisamplingInfo = MakeMultisampleInfo();
     pipelineInfo.pMultisampleState = &multisamplingInfo;
-
+    
     vk::PipelineColorBlendAttachmentState colorBlendAttachementState{};
+    
     colorBlendAttachementState.colorWriteMask = vk::ColorComponentFlagBits::eR | vk::ColorComponentFlagBits::eG | vk::ColorComponentFlagBits::eB | vk::ColorComponentFlagBits::eA;
     colorBlendAttachementState.blendEnable = VK_FALSE;
     vk::PipelineColorBlendStateCreateInfo colorBlendInfo = MakeColorBlendStateInfo(colorBlendAttachementState);
@@ -53,6 +67,17 @@ vk::Pipeline VkInit::MakeGraphicsPipeline(const GraphicsPipelineInBundle& aSpeci
     pipelineInfo.renderPass = GetRenderPass(aSpecification.stage);
 
     pipelineInfo.basePipelineHandle = nullptr;
+    
+    vk::DynamicState dynamicStates[] =
+    {
+        vk::DynamicState::eViewport,
+        vk::DynamicState::eScissor
+    };
+
+    vk::PipelineDynamicStateCreateInfo dynamicState{};
+    dynamicState.dynamicStateCount = 2;
+    dynamicState.pDynamicStates = dynamicStates;
+    pipelineInfo.pDynamicState = &dynamicState;
     
     LOG_DEBUG("%s","Creating Graphics Pipeline");
     
@@ -69,7 +94,7 @@ vk::Pipeline VkInit::MakeGraphicsPipeline(const GraphicsPipelineInBundle& aSpeci
     return graphicsPipeline;
 }
 
-namespace VkInit::Internal
+namespace Vulkan::Internal
 {
     vk::PipelineInputAssemblyStateCreateInfo MakeDefaultInputAssemblyInfo()
     {

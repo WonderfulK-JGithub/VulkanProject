@@ -3,11 +3,6 @@
 
 #include "Vulkan/VkInit/Swapchain.h"
 
-namespace VkInit
-{
-    struct CameraData;
-}
-
 namespace SceneRenderer
 {
     struct SceneObjectInfo;
@@ -28,7 +23,7 @@ public:
     const glm::mat4x4& GetProjection() const;
     const glm::mat4x4& GetTransform() const;
     
-    VkInit::CameraData& GetCameraData();
+    Vulkan::CameraData& GetCameraData();
     
 private:
     glm::mat4x4 myProjection;
@@ -36,7 +31,7 @@ private:
     
     float myFocusDistance = 5.f;
     
-    VkInit::CameraData myCameraData;
+    Vulkan::CameraData myCameraData;
     
     glm::vec3 myPosition;
     glm::vec3 myRotation;

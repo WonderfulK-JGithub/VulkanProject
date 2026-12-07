@@ -10,6 +10,7 @@
 #include <Util/ImGuiUtil.h>
 
 #include "EditorGlobals.h"
+#include "Util/DocumentCommon.h"
 
 static std::unordered_map<Wonder::MaterialType,Tga::StringId> localDefaultVertexShaders{
     {Wonder::MaterialType::Mesh,"shader.vert"_tgaid},
@@ -36,11 +37,12 @@ void Wonder::MaterialDocument::Init(const Filepath& aFilePath)
     
     myPanelNames[static_cast<uint32_t>(PanelNames::Viewport)] = "Viewport##Document" + fileName;
     myPanelNames[static_cast<uint32_t>(PanelNames::Properties)] = "Properties##Document" + fileName;
+    myPanelNames[static_cast<uint32_t>(PanelNames::LightSettings)] = "LightSettings##Document" + fileName;
     
     myWindowFlags = ImGuiWindowFlags_NoMove;
     
     SceneRenderer::CreateSceneObjectInfo(mySceneObjectInfo);
-    mySceneObjectInfo.cubemapMaterial = TEST_CUBEMAP_MATERIAL;
+    mySceneObjectInfo.lightSettings.skyboxMaterial = TEST_CUBEMAP_MATERIAL;
     
     myCameraController.SetPosition(glm::vec3(0.0f, 1.0f, -5.0f));
 }
@@ -65,6 +67,11 @@ void Wonder::MaterialDocument::Update([[maybe_unused]] float aDeltaTime)
     ImGui::Begin(myPanelNames[static_cast<uint32_t>(PanelNames::Viewport)].c_str(),nullptr,myWindowFlags);
     SetPanelInfo(myPanelInfos[static_cast<uint32_t>(PanelNames::Viewport)]);
     RenderMaterial();
+    ImGui::End();
+    
+    ImGui::Begin(myPanelNames[static_cast<uint32_t>(PanelNames::LightSettings)].c_str(),nullptr,myWindowFlags);
+    SetPanelInfo(myPanelInfos[static_cast<uint32_t>(PanelNames::LightSettings)]);
+    DisplayLightSettingsEdit(mySceneObjectInfo.lightSettings);
     ImGui::End();
 }
 
@@ -119,6 +126,7 @@ void Wonder::MaterialDocument::GenerateSubDocks()
 
     ImGui::DockBuilderDockWindow(myPanelNames[static_cast<uint32_t>(PanelNames::Viewport)].c_str(), center);
     ImGui::DockBuilderDockWindow(myPanelNames[static_cast<uint32_t>(PanelNames::Properties)].c_str(), right);
+    ImGui::DockBuilderDockWindow(myPanelNames[static_cast<uint32_t>(PanelNames::LightSettings)].c_str(), right);
 
     ImGui::DockBuilderFinish(dockSpaceId);
 }
@@ -172,6 +180,8 @@ void Wonder::MaterialDocument::DisplayProperties()
     {
         uint8_t pushConstantEditInfo = 0;
         
+        ImGuiUtil::IdScope idScope(pushConstant.name.c_str());
+        
         switch (pushConstant.info.type)
         {
             case ShaderReflection::PushConstantType::Padding:
@@ -215,21 +225,24 @@ void Wonder::MaterialDocument::DisplayProperties()
             case ShaderReflection::PushConstantType::Float:
             {
                 float floatValue = *reinterpret_cast<float*>(pushConstant.info.data.data());
-                DISPLAY_WITH_COPY(pushConstantEditInfo,pushConstant.name.c_str(),floatValue,ImGuiUtil::DisplayDragFloat("##floatValue",&floatValue));
+                DISPLAY_WITH_COPY(pushConstantEditInfo,pushConstant.name.c_str(),floatValue,
+                    ImGuiUtil::DisplayDragFloat("##floatValue",&floatValue,0.01f));
                 std::copy_n(reinterpret_cast<char*>(&floatValue),sizeof(floatValue),pushConstant.info.data.data());
             }
                 break;
             case ShaderReflection::PushConstantType::Vector2:
             {
                 glm::vec2 vector2Value = *reinterpret_cast<glm::vec2*>(pushConstant.info.data.data());
-                DISPLAY_WITH_COPY(pushConstantEditInfo,pushConstant.name.c_str(),vector2Value,ImGuiUtil::DisplayDragFloat2("##vector2Value",&vector2Value.x));
+                DISPLAY_WITH_COPY(pushConstantEditInfo,pushConstant.name.c_str(),vector2Value,
+                    ImGuiUtil::DisplayDragFloat2("##vector2Value",&vector2Value.x,0.01f));
                 std::copy_n(reinterpret_cast<char*>(&vector2Value),sizeof(vector2Value),pushConstant.info.data.data());
             }
                 break;
             case ShaderReflection::PushConstantType::Vector3:
             {
                 glm::vec3 vector3Value = *reinterpret_cast<glm::vec3*>(pushConstant.info.data.data());
-                DISPLAY_WITH_COPY(pushConstantEditInfo,pushConstant.name.c_str(),vector3Value,ImGuiUtil::DisplayDragFloat3("##vector3Value",&vector3Value.x));
+                DISPLAY_WITH_COPY(pushConstantEditInfo,pushConstant.name.c_str(),vector3Value,
+                    ImGuiUtil::DisplayDragFloat3("##vector3Value",&vector3Value.x,0.01f));
                 std::copy_n(reinterpret_cast<char*>(&vector3Value),sizeof(vector3Value),pushConstant.info.data.data());
             }
                 break;
@@ -277,10 +290,10 @@ void Wonder::MaterialDocument::RenderMaterial()
 	
     mySceneObjectInfo.instances.ClearInstances();
     
-    VkInit::ModelInstance modelInstance;
+    Vulkan::ModelInstance modelInstance;
     modelInstance.transform = glm::mat4x4(1.f);
     mySceneObjectInfo.instances.AddInstance(myEditMaterialId,
-        GetModelRegistry().AccessAssetFromID(DEFAULT_SPHERE_MODEL).GetMeshes()[0].id,modelInstance,{});
+        GetModelRegistry().AccessAssetFromID(SMOOTH_SPHERE_MODEL).GetMeshes()[0].id,modelInstance,{});
     
     myEditorViewport.RenderViewport(mySceneObjectInfo);
 }

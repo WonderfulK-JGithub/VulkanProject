@@ -15,6 +15,7 @@ namespace Wonder
         {
             Viewport,
             Properties,
+            LightSettings,
             Count,
         };
         

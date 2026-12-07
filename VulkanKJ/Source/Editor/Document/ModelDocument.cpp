@@ -24,7 +24,7 @@ void Wonder::ModelDocument::Init(const Filepath& aFilePath)
     myModelId = GetModelRegistry().GetIDFromName(fileName.c_str());
     
     SceneRenderer::CreateSceneObjectInfo(mySceneObjectInfo);
-    mySceneObjectInfo.cubemapMaterial = TEST_CUBEMAP_MATERIAL;
+    mySceneObjectInfo.lightSettings.skyboxMaterial = TEST_CUBEMAP_MATERIAL;
     
     mySceneObjectInfo.instances.AddInstance(Wonder::TEST_MATERIAL_1, 
                     Wonder::GetModelRegistry().AccessAssetFromID(myModelId).GetMeshes().front().id,

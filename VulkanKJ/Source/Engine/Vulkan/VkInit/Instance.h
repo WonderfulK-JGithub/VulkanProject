@@ -4,7 +4,7 @@
 
 #define USE_VALIDATION_LAYER
 
-namespace VkInit
+namespace Vulkan
 {
 	vk::Instance MakeInstance(const char* aApplicationName);
 

@@ -4,7 +4,7 @@
 
 #include "Util/Logging/Logging.h"
 
-namespace VkInit
+namespace Vulkan
 {
 	std::unordered_map<Vulkan::RenderStageType, vk::RenderPass> renderPasses;
 
@@ -66,8 +66,8 @@ namespace VkInit
         subpass.flags                   = vk::SubpassDescriptionFlags();
         subpass.pipelineBindPoint       = vk::PipelineBindPoint::eGraphics;
         subpass.colorAttachmentCount    = static_cast<uint32_t>(colorAttachmentCount);
-        subpass.pColorAttachments       = &attachmentReferences[0];
-        subpass.pDepthStencilAttachment = aUseDepth ? &attachmentReferences[1] : nullptr;
+        subpass.pColorAttachments       = attachmentReferences.data();
+        subpass.pDepthStencilAttachment = aUseDepth ? &attachmentReferences[attachmentReferences.size() - 1] : nullptr;
 
         vk::RenderPassCreateInfo renderPassInfo{};
         renderPassInfo.flags           = vk::RenderPassCreateFlags();
@@ -97,6 +97,13 @@ namespace VkInit
                 vk::ImageLayout::eUndefined,vk::ImageLayout::eColorAttachmentOptimal));
             
             renderPasses.insert({ Vulkan::RenderStageType::Cubemap,CreateRenderPass(aDevice,attachments,false) });
+        }
+        
+        {
+            std::vector< vk::AttachmentDescription> attachments;
+            attachments.push_back(MakeDepthAttachment(aSwapchainDepthFormat,vk::AttachmentLoadOp::eClear));
+            
+            renderPasses.insert({ Vulkan::RenderStageType::Prepass,CreateRenderPass(aDevice,attachments,true) });
         }
 
         {

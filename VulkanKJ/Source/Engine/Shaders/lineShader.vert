@@ -13,6 +13,6 @@
 
 void main() {
 	gl_Position = cameraData.viewProjection * vec4(vertexPosition, 1.0);
-	gl_Position.y = 1.f - gl_Position.y;
+	gl_Position.y = -gl_Position.y;
 	fragColor = vertexColor;
 }

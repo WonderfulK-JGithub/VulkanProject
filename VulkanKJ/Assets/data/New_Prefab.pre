@@ -114,9 +114,43 @@
         1.0
       ],
       "translation": [
-        3.345557451248169,
+        3.3455498218536377,
+        -0.00034807808697223663,
+        2.2459540367126465
+      ]
+    },
+    {
+      "basePrefabId": 20,
+      "components": [
+        {
+          "!type": "Point Light",
+          "Color": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "Intensity": 1.0,
+          "Range": 1.0,
+          "allowedOverrides": 0
+        }
+      ],
+      "name": "Point light",
+      "objectId": 28,
+      "parentId": 21,
+      "rotation": [
         0.0,
-        2.2460074424743652
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "translation": [
+        4.5,
+        0.0,
+        3.200000047683716
       ]
     }
   ]

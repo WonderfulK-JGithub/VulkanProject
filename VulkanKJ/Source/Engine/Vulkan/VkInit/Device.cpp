@@ -58,7 +58,7 @@ bool IsSuitable(const vk::PhysicalDevice& device) {
 }
 
 
-vk::PhysicalDevice VkInit::ChoosePhysicalDevice(vk::Instance& aInstance)
+vk::PhysicalDevice Vulkan::ChoosePhysicalDevice(vk::Instance& aInstance)
 {
 	LOG_INFO("%s","Choosing Physical Device:\n");
 
@@ -79,7 +79,7 @@ vk::PhysicalDevice VkInit::ChoosePhysicalDevice(vk::Instance& aInstance)
     return nullptr;
 }
 
-VkInit::QueueFamilyIndices VkInit::FindQueueFamilies(vk::PhysicalDevice& aDevice, vk::SurfaceKHR aSurface)
+Vulkan::QueueFamilyIndices Vulkan::FindQueueFamilies(vk::PhysicalDevice& aDevice, vk::SurfaceKHR aSurface)
 {
 	QueueFamilyIndices indices;
 
@@ -114,7 +114,7 @@ VkInit::QueueFamilyIndices VkInit::FindQueueFamilies(vk::PhysicalDevice& aDevice
 	return indices;
 }
 
-vk::Device VkInit::CreateLogicalDevice(vk::PhysicalDevice& aPhysicaDevice, vk::SurfaceKHR aSurface)
+vk::Device Vulkan::CreateLogicalDevice(vk::PhysicalDevice& aPhysicaDevice, vk::SurfaceKHR aSurface)
 {
 	QueueFamilyIndices indices = FindQueueFamilies(aPhysicaDevice, aSurface);
 
@@ -180,14 +180,14 @@ vk::Device VkInit::CreateLogicalDevice(vk::PhysicalDevice& aPhysicaDevice, vk::S
 	return nullptr;
 }
 
-vk::Queue VkInit::GetGraphicsQueue(vk::PhysicalDevice& aPhysicaDevice, vk::Device aDevice, vk::SurfaceKHR aSurface)
+vk::Queue Vulkan::GetGraphicsQueue(vk::PhysicalDevice& aPhysicaDevice, vk::Device aDevice, vk::SurfaceKHR aSurface)
 {
 	QueueFamilyIndices indices = FindQueueFamilies(aPhysicaDevice, aSurface);
 
 	return aDevice.getQueue(indices.graphicsFamily.value(), 0);
 }
 
-vk::Queue VkInit::GetPresentQueue(vk::PhysicalDevice& aPhysicaDevice, vk::Device aDevice, vk::SurfaceKHR aSurface)
+vk::Queue Vulkan::GetPresentQueue(vk::PhysicalDevice& aPhysicaDevice, vk::Device aDevice, vk::SurfaceKHR aSurface)
 {
 	QueueFamilyIndices indices = FindQueueFamilies(aPhysicaDevice, aSurface);
 

@@ -1,7 +1,7 @@
 #pragma once
 #include <vulkan/vulkan.hpp>
 
-namespace VkInit
+namespace Vulkan
 {
 	vk::Semaphore CreateSemaphore(vk::Device aDevice);
 

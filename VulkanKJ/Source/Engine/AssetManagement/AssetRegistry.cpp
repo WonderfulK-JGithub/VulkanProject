@@ -104,6 +104,14 @@ void Wonder::RegisterDefaultModels()
 		
 		GetModelRegistry().AccessAssetFromID(DEFAULT_SPHERE_MODEL).Load();
 	}
+	
+	{
+		ModelAsset smoothSphere;
+		smoothSphere.InitEngine(SMOOTH_SPHERE_MODEL);
+		GetModelRegistry().RegisterAssetMove(std::move(smoothSphere),SMOOTH_SPHERE_MODEL,"SmoothSphere");
+		
+		GetModelRegistry().AccessAssetFromID(SMOOTH_SPHERE_MODEL).Load();
+	}
 }
 
 void Wonder::RegisterDefaultMaterials()
@@ -231,6 +239,19 @@ void Wonder::RegisterDefaultMaterials()
 		lineMaterial.Build();
 		
 		localMaterialRegistry.RegisterAssetCopy(lineMaterial,LINE_MATERIAL,"Line_Material");
+	}
+	
+	{
+		Wonder::MaterialAsset prePassMaterial;
+		prePassMaterial.InitEngine(PREPASS_MODEL_MATERIAL);
+		prePassMaterial.AccessVertexShaderName() = "shader.vert"_tgaid;
+		prePassMaterial.SetRenderStage(Vulkan::RenderStageType::Prepass);
+		prePassMaterial.SetMaterialType(MaterialType::Mesh);
+		prePassMaterial.AccessDepthStencilType() = Vulkan::DepthStencilType::WriteLessOrEqual;
+	
+		prePassMaterial.Build();
+		
+		localMaterialRegistry.RegisterAssetCopy(prePassMaterial,PREPASS_MODEL_MATERIAL,"Prepass_Model_Material");
 	}
 }
 

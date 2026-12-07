@@ -44,7 +44,7 @@ void App::Run()
 		
 		editor.Update();
 		
-		Vulkan::DisplayDebugTap();
+		Vulkan::DisplayDebugTab();
 		
 		myVulkanEngine->RenderImGui();
 		myVulkanEngine->EndRender();

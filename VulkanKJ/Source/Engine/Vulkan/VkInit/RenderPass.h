@@ -2,7 +2,7 @@
 #include <vulkan/vulkan.hpp>
 #include "../RenderStructs.h"
 
-namespace VkInit
+namespace Vulkan
 {
 	void CreateRenderPasses(vk::Device aDevice, vk::Format aSwapchainImageFormat, vk::Format aSwapchainDepthFormat);
 	void DestroyRenderPasses(vk::Device aDevice);

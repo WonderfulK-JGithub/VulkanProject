@@ -7,6 +7,7 @@
 #include <nlohmann/json.hpp>
 
 #include "CustomPropertyStructs.h"
+#include "Id/IdTypes.h"
 #include "Util/StringRegistry.h"
 
 // I don't use static variables to temporary store property names here
@@ -31,6 +32,7 @@ void SaveProperty(const glm::vec2& aValue, nlohmann::json& aJsonData, const char
 void SaveProperty(const glm::vec3& aValue, nlohmann::json& aJsonData, const char* aValueName);
 void SaveProperty(const glm::vec4& aValue, nlohmann::json& aJsonData, const char* aValueName);
 void SaveProperty(const Wonder::ColorProperty& aValue, nlohmann::json& aJsonData, const char* aValueName);
+void SaveProperty(const Wonder::ColorAlphaProperty& aValue, nlohmann::json& aJsonData, const char* aValueName);
 void SaveProperty(const std::string& aValue, nlohmann::json& aJsonData, const char* aValueName);
 void SaveProperty(const Tga::StringId& aValue, nlohmann::json& aJsonData, const char* aValueName);
 
@@ -90,6 +92,7 @@ void LoadProperty(glm::vec2& aValue, const nlohmann::json& aJsonData, const char
 void LoadProperty(glm::vec3& aValue, const nlohmann::json& aJsonData, const char* aValueName);
 void LoadProperty(glm::vec4& aValue, const nlohmann::json& aJsonData, const char* aValueName);
 void LoadProperty(Wonder::ColorProperty& aValue, const nlohmann::json& aJsonData, const char* aValueName);
+void LoadProperty(Wonder::ColorAlphaProperty& aValue, const nlohmann::json& aJsonData, const char* aValueName);
 void LoadProperty(std::string& aValue, const nlohmann::json& aJsonData, const char* aValueName);
 void LoadProperty(Tga::StringId& aValue, const nlohmann::json& aJsonData, const char* aValueName);
 

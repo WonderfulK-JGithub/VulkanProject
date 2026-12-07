@@ -3,13 +3,13 @@
 #include "Device.h"
 #include <vector>
 
-namespace VkInit
+namespace Vulkan
 {
 	struct CommandBufferInput
 	{
 		vk::Device device;
 		vk::CommandPool commandPool;
-		std::vector<VkInit::SwapchainFrame>& frames;
+		std::vector<Vulkan::SwapchainFrame>& frames;
 	};
 
 	vk::CommandPool MakeCommandPool(vk::Device aDevice,vk::PhysicalDevice aPhysicalDevice,vk::SurfaceKHR aSurface);

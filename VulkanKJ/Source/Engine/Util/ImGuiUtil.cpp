@@ -104,7 +104,7 @@ static uint8_t DisplayAssetReferenceEdit(Wonder::IdType& aId, const char* aExten
 		if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload(aExtension))
 		{
 			const FilePath dropped      = static_cast<const char*>(payload->Data);
-			const std::string assetName = dropped.filename().generic_string();
+			const std::string assetName = dropped.filename().replace_extension().generic_string();
 			aId                         = assetIdFunction(assetName.c_str());
 			info                        = Wonder::InfoFlag_EditEnded | Wonder::InfoFlag_ChangedValue;
 		}

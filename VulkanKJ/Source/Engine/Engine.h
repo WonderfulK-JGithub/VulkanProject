@@ -39,12 +39,14 @@ public:
 	vk::Device GetLogicalDevice() const;
 	vk::Queue GetGraphicsQueue() const;
 	vk::SurfaceKHR GetSurface() const;
-	const std::vector<VkInit::SwapchainFrame>& GetSwapchainFrames();
+	const std::vector<Vulkan::SwapchainFrame>& GetSwapchainFrames();
 	uint32_t GetSwapchainMinImages() const;
 	vk::CommandPool GetCommandPool() const;
 	vk::CommandBuffer GetMainCommandBuffer() const;
 	vk::CommandBuffer GetCurrentCommandBuffer() const;
 	vk::DescriptorPool GetTextureDescriptorPool() const;
+	
+	glm::uvec2 GetWindowSize() const;
 	
 
 	vk::Format GetSwapchainColorFormat() const;
@@ -53,15 +55,15 @@ public:
 	
 	uint32_t GetCurrentSwapchainIndex() const;
 
-	VkInit::QueueFamilyIndices GetQueueFamilyIndices() const;
+	Vulkan::QueueFamilyIndices GetQueueFamilyIndices() const;
 	
 	void WaitForIdle();
 private:
 	ImGUIRenderer myImguiRenderer;
 
 	//glfw window parameters
-	int width{ 640 };
-	int height{ 480 };
+	int myWidth{ 640 };
+	int myHeight{ 480 };
 	GLFWwindow* myWindow{ nullptr };
 
 	vk::Instance myInstance{ nullptr };
@@ -75,9 +77,9 @@ private:
 	vk::Device myLogicalDevice{ nullptr };
 	vk::Queue myGraphicsQueue{ nullptr };
 	vk::Queue myPresentQueue{ nullptr };
-	VkInit::QueueFamilyIndices myQueFamilyIndices;
+	Vulkan::QueueFamilyIndices myQueFamilyIndices;
 
-	VkInit::SwapchainInfo mySwapchainInfo;
+	Vulkan::SwapchainInfo mySwapchainInfo;
 	
 	RenderImage mySwapchainRenderImage;
 	// RenderImage myDepthRenderImage;
@@ -87,7 +89,7 @@ private:
 	SceneRenderer::SceneObjectInfo mySceneObjectInfo;
 	SceneRenderer::SceneImageInfo mySceneImageInfo;
 	
-	std::vector<VkInit::ModelInstance> myModelInstances;
+	std::vector<Vulkan::ModelInstance> myModelInstances;
 	
 	vk::CommandPool myCommandPool;
 	vk::CommandBuffer myMainCommandBuffer;

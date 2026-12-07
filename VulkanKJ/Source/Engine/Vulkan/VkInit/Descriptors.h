@@ -9,12 +9,13 @@ namespace Vulkan
 	class VulkanBuffer;
 }
 
-namespace VkInit
+namespace Vulkan
 {
 	enum class DescriptorLayoutType
 	{
 		Camera,
 		ModelInstance,
+		Light,
 	};
 	
 	

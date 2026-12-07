@@ -19,4 +19,9 @@ namespace Wonder
     {
         return *reinterpret_cast<glm::vec3*>(&aMat4[3]);
     }
+    
+    inline glm::vec3& AccessVec3(glm::vec4 &aVec4)
+    {
+        return *reinterpret_cast<glm::vec3*>(&aVec4);
+    }
 }

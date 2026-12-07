@@ -2,12 +2,12 @@
 #include "RenderPass.h"
 #include "Util/Logging/Logging.h"
 
-void VkInit::CreateFrameBuffer(const FrameBufferInput& aInput, vk::Framebuffer& aFrameBuffer, const std::vector<vk::ImageView>& aAttachments,
+void Vulkan::CreateFrameBuffer(const FrameBufferInput& aInput, vk::Framebuffer& aFrameBuffer, const std::vector<vk::ImageView>& aAttachments,
 	Vulkan::RenderStageType aRenderStage)
 {
 	vk::FramebufferCreateInfo framebufferInfo{};
 	framebufferInfo.flags           = vk::FramebufferCreateFlags();
-	framebufferInfo.renderPass      = VkInit::GetRenderPass(aRenderStage);
+	framebufferInfo.renderPass      = Vulkan::GetRenderPass(aRenderStage);
 	framebufferInfo.attachmentCount = static_cast<uint32_t>(aAttachments.size());
 	framebufferInfo.pAttachments    = aAttachments.data();
 	framebufferInfo.width           = aInput.frameExtent.width;

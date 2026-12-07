@@ -13,6 +13,8 @@ namespace
 
 void RenderImage::Init(const uint32_t aWidth, const uint32_t aHeight, const vk::Format aImageFormat, const bool aIsDepthImage)
 {
+    mySize = {aWidth, aHeight};
+    
     Engine& engine = Engine::GetInstance();
     Vulkan::ImageInput imageInput;
     imageInput.logicalDevice    = engine.GetLogicalDevice();
@@ -57,6 +59,7 @@ void RenderImage::Init(const uint32_t aWidth, const uint32_t aHeight, const vk::
 void RenderImage::InitFromSwapchainImages(const std::vector<vk::Image>& aSwapchainImages)
 {
     Engine& engine = Engine::GetInstance();
+    mySize = engine.GetWindowSize();
     for (uint32_t i = 0; i < aSwapchainImages.size(); i++)
     {
         myImages.push_back(aSwapchainImages[i]);
@@ -186,6 +189,11 @@ vk::Image RenderImage::GetImage(const uint32_t aFrameNumber) const
 vk::ClearValue RenderImage::GetClearValue() const
 {
     return myClearValue;
+}
+
+glm::uvec2 RenderImage::GetSize() const
+{
+    return mySize;
 }
 
 vk::ImageView RenderImage::GetImageView(const uint32_t aFrameNumber) const

@@ -165,13 +165,14 @@ namespace ECS
         return myEntityID == aEntity.myEntityID;
     }
 
-    Entity CreateEntity(const bool aIsStatic, const Wonder::LayerIndex aLayer,Wonder::PrefabObjectId aPrefabObjectId, const std::string_view aName)
+    Entity CreateEntity(const bool aIsStatic, const Wonder::LayerIndex aLayer,Wonder::PrefabObjectId aPrefabObjectId,
+        ECS::EntityID aHeadEntity, const std::string_view aName)
     {
-    	return CreateEntity(aIsStatic, aLayer, Internal::globalNextFreeEntityID++,aPrefabObjectId, aName);
+    	return CreateEntity(aIsStatic, aLayer, Internal::globalNextFreeEntityID++,aPrefabObjectId,aHeadEntity, aName);
     }
 
     Entity CreateEntity(const bool aIsStatic, const Wonder::LayerIndex aLayer, const EntityID aID,
-        Wonder::PrefabObjectId aPrefabObjectId,const std::string_view aName)
+        Wonder::PrefabObjectId aPrefabObjectId,ECS::EntityID aHeadEntity,const std::string_view aName)
     {
         ComponentID transformID = ECS::GetComponentID<Goose::TransformComponent>();
         Archetype& archetype = globalCurrentECS->archetypeManager.GetArchetype(std::set{ transformID });
@@ -188,6 +189,7 @@ namespace ECS
             .isParent = false,
             .layer = aLayer,
             .parent = INVALID_ENTITY,
+            .headEntity = aHeadEntity,
             .prefabObjectId = aPrefabObjectId
         });
 

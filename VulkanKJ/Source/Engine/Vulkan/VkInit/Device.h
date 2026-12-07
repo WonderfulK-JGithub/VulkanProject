@@ -3,7 +3,7 @@
 #include <vector>
 #include <optional>
 
-namespace VkInit
+namespace Vulkan
 {
 	struct QueueFamilyIndices
 	{

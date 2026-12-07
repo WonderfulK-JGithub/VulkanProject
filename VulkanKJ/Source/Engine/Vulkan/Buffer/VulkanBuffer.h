@@ -6,6 +6,8 @@ namespace Vulkan
     class VulkanBuffer
     {
     public:
+        ~VulkanBuffer();
+        
         void Init(size_t aSize,vk::BufferUsageFlagBits aBufferType);
         void Destroy();
         
@@ -15,6 +17,9 @@ namespace Vulkan
         
         const std::vector<vk::DescriptorBufferInfo>& GetAllDescriptorBufferInfos() const;
     private:
+        
+        uint32_t mySize{};
+        vk::BufferUsageFlags myUsageFlags{};
         
         std::vector<Vulkan::Buffer> myBuffers;
         std::vector<void*> myWriteLocations;
