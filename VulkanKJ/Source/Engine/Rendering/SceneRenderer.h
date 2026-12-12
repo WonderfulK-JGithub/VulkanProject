@@ -53,6 +53,10 @@ namespace SceneRenderer
         
         Vulkan::VulkanBuffer lightDataBuffer;
         Vulkan::VulkanBuffer pointLightBuffer;
+        
+        Vulkan::VulkanBuffer clusterBuffer;
+        Vulkan::VulkanBuffer pointLightIndexBuffer;
+        Vulkan::VulkanBuffer lightGrid;
 	
         Vulkan::DescriptorSetCollection descriptorSetCollection;
         Vulkan::DescriptorWriter descriptorWriter;

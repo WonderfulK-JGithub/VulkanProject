@@ -44,6 +44,13 @@ namespace Vulkan
             Vulkan::GetDescriptorSetLayout(Vulkan::DescriptorLayoutType::ModelInstance),
             Vulkan::GetDescriptorSetLayout(Vulkan::DescriptorLayoutType::Light),
         });
+        
+        localPipelineLayouts[PipelineLayoutType::ClusterComputePipeline] = MakePipelineLayout(logicalDevice,
+        { 
+            Vulkan::GetDescriptorSetLayout(Vulkan::DescriptorLayoutType::Light),
+            Vulkan::GetDescriptorSetLayout(Vulkan::DescriptorLayoutType::Cluster),
+            Vulkan::GetDescriptorSetLayout(Vulkan::DescriptorLayoutType::Camera),
+        });
     }
 
     void DestroyPipelineLayouts()
@@ -80,6 +87,17 @@ namespace Vulkan
                 
             }
                 break;
+            case PipelineLayoutType::ClusterComputePipeline:
+            {
+                vk::PipelineLayout pipelineLayout = Vulkan::GetPipelineLayout(Vulkan::PipelineLayoutType::ClusterComputePipeline);
+                
+                aCommandBuffer.bindDescriptorSets(vk::PipelineBindPoint::eCompute, pipelineLayout, 0, 
+                    aDescriptorSets.clusterDescriptorSet.GetDescriptorSet(),{});
+                aCommandBuffer.bindDescriptorSets(vk::PipelineBindPoint::eCompute, pipelineLayout, 3, 
+                aDescriptorSets.lightDataDescriptorSet.GetDescriptorSet(),{});
+                
+            }
+            break;
         }
     }
 }

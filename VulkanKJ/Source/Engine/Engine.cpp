@@ -56,7 +56,6 @@ Engine::Engine(int aWidth, int aHeight, GLFWwindow* aWindow) {
 	FinalizeSetup();
 
 	SceneRenderer::Init();
-	SceneRenderer::CreateSceneObjectInfo(mySceneObjectInfo);
 	
 	MakeAssets();
 	
@@ -152,7 +151,7 @@ void Engine::FinalizeSetup()
 {
 	ShaderReflection::InitializeDefaultValues();
 	
-	Vulkan::CreateStageDescriptorSetLayouts();
+	Vulkan::CreateDescriptorSetLayouts();
 	Vulkan::CreateVertexInputInfos();
 	Vulkan::CreateRenderPasses(myLogicalDevice, mySwapchainInfo.format, mySwapchainInfo.depthFormat);
 	Vulkan::CreateSamplers();
@@ -199,9 +198,6 @@ void Engine::MakeRenderTargets()
 	
 	myImGuiStage.AddRenderImage(mySwapchainRenderImage);
 	myImGuiStage.CreateFrameBuffers(Vulkan::RenderStageType::ImGui,mySwapchainInfo.extent);
-	
-	SceneRenderer::CreateSceneImageInfo(mySceneImageInfo,mySwapchainRenderImage,mySwapchainInfo.extent);
-	mySceneImageInfo.resolutionId = Vulkan::SWAPCHAIN_RESOLUTION_ID;
 }
 
 void Engine::MakeAssets()
@@ -239,8 +235,6 @@ void Engine::DestroyRenderTargets()
 	myImGuiStage.Destroy();
 	
 	mySwapchainRenderImage.Destroy();
-	
-	SceneRenderer::DestroySceneImageInfo(mySceneImageInfo);
 }
 
 Engine::~Engine() {
@@ -258,10 +252,9 @@ Engine::~Engine() {
 	DestroySwapchain();
 	DestroyRenderTargets();
 	
-	SceneRenderer::DestroySceneObjectInfo(mySceneObjectInfo);
 	SceneRenderer::Destroy();
 
-	Vulkan::DestroyStageDescriptorSetLayouts();
+	Vulkan::DestroyDescriptorSetLayouts();
 
 	delete myMeshPool;
 
@@ -463,68 +456,6 @@ void Engine::EndRender()
 	}
 
 	myFrameNumber = (myFrameNumber + 1) % myMaxFramesInFlight;
-}
-
-void Engine::RenderScene(VkScene* aScene)
-{
-	const glm::mat4 view = glm::yawPitchRoll(myCameraRotation.x,myCameraRotation.y,myCameraRotation.z);
-	{
-		if (KeyboardInput::IsKeyDown(KeyboardInput::Keycode::Space))
-		{
-			myCameraRotation.y += myDeltaTime * 0.1f;
-		}
-		
-		glm::mat4 projection = glm::perspective(
-			glm::radians(45.f),
-			static_cast<float>(mySwapchainInfo.extent.width) / static_cast<float>(mySwapchainInfo.extent.height),
-			0.1f,
-			10.f);
-		projection[1][1] *= -1.f;
-		
-		mySceneObjectInfo.cameraData.view = view;
-		mySceneObjectInfo.cameraData.projection = projection;
-		mySceneObjectInfo.cameraData.viewProjection = projection * view;
-	}
-
-	{
-		
-		mySceneObjectInfo.cameraData.right = view[0];
-		mySceneObjectInfo.cameraData.up = view[1];
-		mySceneObjectInfo.cameraData.forward = view[2];
-	}
-	
-	mySceneObjectInfo.lightSettings.skyboxMaterial = Wonder::TEST_CUBEMAP_MATERIAL;
-	
-	mySceneObjectInfo.instances.ClearInstances();
-	
-	for (auto& [type, value] : aScene->myMeshPositions)
-	{
-		for (const glm::vec3& position : value)
-		{
-			switch (type)
-			{
-				case VkScene::MeshType::Triangle:
-					mySceneObjectInfo.instances.AddInstance(Wonder::TEST_MATERIAL_1, 
-					Wonder::GetModelRegistry().AccessAssetFromID(Wonder::TRIANGLE_MODEL).GetMeshes().front().id,
-					{glm::translate(glm::mat4(1.f), position)},{});
-					break;
-				case VkScene::MeshType::Square:
-					mySceneObjectInfo.instances.AddInstance(Wonder::TEST_MATERIAL_2, 
-					Wonder::GetModelRegistry().AccessAssetFromID(Wonder::SQUARE_MODEL).GetMeshes().front().id,
-					{glm::translate(glm::mat4(1.f), position)},{});
-					break;
-				case VkScene::MeshType::Obj:
-					mySceneObjectInfo.instances.AddInstance(Wonder::TEST_MATERIAL_3, 
-					Wonder::GetModelRegistry().AccessAssetFromID(Wonder::TEST_OBJ_MODEL).GetMeshes().front().id,
-					{glm::translate(glm::mat4(1.f), position)},{});
-					break;
-			}
-		}
-	}
-	
-	vk::CommandBuffer commandBuffer = mySwapchainInfo.frames[myImageIndex].commandBuffer;
-	
-	SceneRenderer::Render(commandBuffer,mySceneImageInfo,mySceneObjectInfo);
 }
 
 Engine& Engine::GetInstance()

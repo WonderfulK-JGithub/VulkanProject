@@ -14,11 +14,13 @@ void CameraController::SetPosition(const glm::vec3& position)
 
 void CameraController::SetProjection(const float aWidth,const float aHeight)
 {
+    myResolution.x = aWidth;
+    myResolution.y = aHeight;
     myProjection = glm::perspective(
-            glm::radians(45.f),
+            glm::radians(myFov),
             static_cast<float>(aWidth) / static_cast<float>(aHeight),
-            0.001f,
-            100.f);
+            myNearPlane,
+            myFarPlane);
     //myProjection[1][1] *= -1.f;
 }
 
@@ -106,6 +108,10 @@ void CameraController::SetSceneCameraInfo(SceneRenderer::SceneObjectInfo& aScene
     aSceneObjectInfo.cameraData.up = myTransform[1];
     aSceneObjectInfo.cameraData.forward = myTransform[2];
     aSceneObjectInfo.cameraData.position = myTransform[3];
+    
+    aSceneObjectInfo.cameraData.nearZ = myNearPlane;
+    aSceneObjectInfo.cameraData.farZ = myFarPlane;
+    aSceneObjectInfo.cameraData.resolution = myResolution;
 }
 
 glm::mat4x4 CameraController::GetView() const

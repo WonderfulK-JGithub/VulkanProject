@@ -38,7 +38,8 @@ void ShaderReflection::InitializeDefaultValues()
     
     localPipelineLayoutTypes = {
         {"\"PipelineLayouts/DefaultPipelineLayout.glsl\"",Vulkan::PipelineLayoutType::DefaultPipeline},
-        {"\"PipelineLayouts/DefaultPipelineLayoutUintTextures.glsl\"",Vulkan::PipelineLayoutType::DefaultPipeline}
+        {"\"PipelineLayouts/DefaultPipelineLayoutUintTextures.glsl\"",Vulkan::PipelineLayoutType::DefaultPipeline},
+        {"\"PipelineLayouts/ClusterComputePipelineLayout.glsl\"",Vulkan::PipelineLayoutType::ClusterComputePipeline}
     };
     
     localVertexToPixelTypes = {

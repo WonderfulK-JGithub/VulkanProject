@@ -153,6 +153,11 @@ void Wonder::MaterialAsset::CopyFromOther(const MaterialAsset& aOther)
 
 void Wonder::MaterialAsset::AdjustPushConstantsToReflection()
 {
+    if (myFragmentShaderName.IsEmpty())
+    {
+        return;
+    }
+    
     Goose::MappedVector<std::string,ShaderReflection::PushConstantInfo> actualPushConstants = 
         ShaderReflection::GetShaderReflectionInfo(Vulkan::GetAllFragmentNamesAndPaths().at(myFragmentShaderName)).pushConstantsInfo;
 

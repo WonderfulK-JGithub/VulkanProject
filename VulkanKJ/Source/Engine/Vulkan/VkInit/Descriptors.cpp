@@ -9,8 +9,10 @@ namespace Vulkan
 	static std::unordered_map<DescriptorLayoutType, vk::DescriptorSetLayout> localDescriptorSetLayouts;
 }
 
-void Vulkan::CreateStageDescriptorSetLayouts()
+void Vulkan::CreateDescriptorSetLayouts()
 {
+	vk::ShaderStageFlags flags = vk::ShaderStageFlagBits::eVertex | vk::ShaderStageFlagBits::eFragment | vk::ShaderStageFlagBits::eCompute;
+	
 	{
 		Vulkan::DescriptorSetLayoutData input{};
 
@@ -19,7 +21,7 @@ void Vulkan::CreateStageDescriptorSetLayouts()
 		input.indices.push_back(0);
 		input.types.push_back(vk::DescriptorType::eUniformBuffer);
 		input.counts.push_back(1);
-		input.stages.push_back(vk::ShaderStageFlagBits::eVertex | vk::ShaderStageFlagBits::eFragment);
+		input.stages.push_back(flags);
 
 		localDescriptorSetLayouts[DescriptorLayoutType::Camera] = Vulkan::MakeDescriptorSetLayout(Engine::GetInstance().GetLogicalDevice(), input);
 	}
@@ -32,7 +34,7 @@ void Vulkan::CreateStageDescriptorSetLayouts()
 		input.indices.push_back(0);
 		input.types.push_back(vk::DescriptorType::eStorageBuffer);
 		input.counts.push_back(1);
-		input.stages.push_back(vk::ShaderStageFlagBits::eVertex | vk::ShaderStageFlagBits::eFragment);
+		input.stages.push_back(flags);
 
 		localDescriptorSetLayouts[DescriptorLayoutType::ModelInstance] = Vulkan::MakeDescriptorSetLayout(Engine::GetInstance().GetLogicalDevice(), input);
 	}
@@ -40,22 +42,37 @@ void Vulkan::CreateStageDescriptorSetLayouts()
 	{
 		Vulkan::DescriptorSetLayoutData input{};
 
-		input.count = 2;
+		input.count = 4;
 
 		input.indices.push_back(0);
 		input.indices.push_back(1);
+		input.indices.push_back(2);
+		input.indices.push_back(3);
 		input.types.push_back(vk::DescriptorType::eUniformBuffer);
 		input.types.push_back(vk::DescriptorType::eStorageBuffer);
-		input.counts.push_back(1);
-		input.counts.push_back(1);
-		input.stages.push_back(vk::ShaderStageFlagBits::eVertex | vk::ShaderStageFlagBits::eFragment);
-		input.stages.push_back(vk::ShaderStageFlagBits::eVertex | vk::ShaderStageFlagBits::eFragment);
+		input.types.push_back(vk::DescriptorType::eStorageBuffer);
+		input.types.push_back(vk::DescriptorType::eStorageBuffer);
+		input.counts.resize(4,1);
+		input.stages.resize(4,flags);
 
 		localDescriptorSetLayouts[DescriptorLayoutType::Light] = Vulkan::MakeDescriptorSetLayout(Engine::GetInstance().GetLogicalDevice(), input);
 	}
+	
+	{
+		Vulkan::DescriptorSetLayoutData input{};
+
+		input.count = 1;
+
+		input.indices.push_back(0);
+		input.types.push_back(vk::DescriptorType::eStorageBuffer);
+		input.counts.push_back(1);
+		input.stages.push_back(flags);
+
+		localDescriptorSetLayouts[DescriptorLayoutType::Cluster] = Vulkan::MakeDescriptorSetLayout(Engine::GetInstance().GetLogicalDevice(), input);
+	}
 }
 
-void Vulkan::DestroyStageDescriptorSetLayouts()
+void Vulkan::DestroyDescriptorSetLayouts()
 {
 	for (auto& [key,descriptorSetLayout] : localDescriptorSetLayouts)
 	{

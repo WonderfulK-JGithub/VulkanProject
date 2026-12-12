@@ -8,7 +8,8 @@ namespace Vulkan
     public:
         ~VulkanBuffer();
         
-        void Init(size_t aSize,vk::BufferUsageFlagBits aBufferType);
+        void Init(size_t aSize,vk::BufferUsageFlagBits aBufferType,
+            vk::MemoryPropertyFlags aMemoryFlags = vk::MemoryPropertyFlagBits::eHostVisible | vk::MemoryPropertyFlagBits::eHostCoherent);
         void Destroy();
         
         void* GetWriteLocation() const;

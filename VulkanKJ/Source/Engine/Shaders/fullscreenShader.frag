@@ -6,6 +6,7 @@
 #pragma region Dependencies
 #include "FragmentInputs/FullscreenFragmentIn.glsl"
 #include "PipelineLayouts/DefaultPipelineLayout.glsl"
+#include "PipelineLayouts/DescriptorSetTypes/LightDescriptorSet.glsl"
 #pragma endregion
 
 layout(location = 0) out vec4 outColor;

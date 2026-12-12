@@ -54,12 +54,20 @@ void SceneRenderer::CreateSceneObjectInfo(SceneObjectInfo& aInfoOut)
 	aInfoOut.lightDataBuffer.Init(sizeof(Vulkan::LightData),vk::BufferUsageFlagBits::eUniformBuffer);
 	aInfoOut.pointLightBuffer.Init(sizeof(Vulkan::PointLightInstance) * 512,vk::BufferUsageFlagBits::eStorageBuffer);
 	
+	vk::MemoryPropertyFlags clusterFlags = vk::MemoryPropertyFlagBits::eDeviceLocal | vk::MemoryPropertyFlagBits::eHostVisible;
+	aInfoOut.clusterBuffer.Init(sizeof(Vulkan::ClusterCell) * Vulkan::NUMBER_OF_CLUSTERS,vk::BufferUsageFlagBits::eStorageBuffer,clusterFlags);
+	aInfoOut.pointLightIndexBuffer.Init(sizeof(uint32_t) * Vulkan::MAX_LIGHTS_PER_CLUSTER * Vulkan::NUMBER_OF_CLUSTERS,
+		vk::BufferUsageFlagBits::eStorageBuffer,clusterFlags);
+	aInfoOut.lightGrid.Init(sizeof(Vulkan::LightGridCell) * Vulkan::NUMBER_OF_CLUSTERS,vk::BufferUsageFlagBits::eStorageBuffer,clusterFlags);
+	
 	aInfoOut.descriptorSetCollection.globalDescriptorSet.Init(localGlobalDescriptorPool,
 		Vulkan::GetDescriptorSetLayout(Vulkan::DescriptorLayoutType::Camera));
 	aInfoOut.descriptorSetCollection.modelInstanceDescriptorSet.Init(localModelInstanceDescriptorPool,
 		Vulkan::GetDescriptorSetLayout(Vulkan::DescriptorLayoutType::ModelInstance));
 	aInfoOut.descriptorSetCollection.lightDataDescriptorSet.Init(localLightDataDescriptorPool,
 		Vulkan::GetDescriptorSetLayout(Vulkan::DescriptorLayoutType::Light));
+	aInfoOut.descriptorSetCollection.clusterDescriptorSet.Init(localLightDataDescriptorPool,
+		Vulkan::GetDescriptorSetLayout(Vulkan::DescriptorLayoutType::Cluster));
 	
 	aInfoOut.descriptorWriter.AddDescriptorInfo(aInfoOut.descriptorSetCollection.globalDescriptorSet,aInfoOut.cameraDataBuffer,
 		vk::DescriptorType::eUniformBuffer,0);
@@ -95,6 +103,10 @@ void SceneRenderer::DestroySceneObjectInfo(SceneObjectInfo& aInfoOut)
 	
 	aInfoOut.lightDataBuffer.Destroy();
 	aInfoOut.pointLightBuffer.Destroy();
+	
+	aInfoOut.clusterBuffer.Destroy();
+	aInfoOut.pointLightIndexBuffer.Destroy();
+	aInfoOut.lightGrid.Destroy();
 }
 
 void SceneRenderer::Init()
@@ -136,7 +148,7 @@ void SceneRenderer::Render(vk::CommandBuffer aCommandBuffer,SceneImageInfo& aIma
 	Internal::SetUpViewportAndScissor(aCommandBuffer,aImageInfo);
 	
 	Internal::Prepare(aCommandBuffer,aObjectInfo);
-	//Internal::RenderPrePass(aCommandBuffer,aImageInfo,aObjectInfo);
+	Internal::RenderPrePass(aCommandBuffer,aImageInfo,aObjectInfo);
 	Internal::RenderId(aCommandBuffer,aImageInfo,aObjectInfo);
 	Internal::RenderCubemap(aCommandBuffer,aImageInfo,aObjectInfo);
 	Internal::RenderForward(aCommandBuffer,aImageInfo,aObjectInfo);
@@ -232,7 +244,7 @@ void SceneRenderer::Internal::RenderPrePass(vk::CommandBuffer aCommandBuffer, Sc
 	const SceneObjectInfo& aObjectInfo)
 {
 	aImageInfo.depthImage.TransitionToTarget(aCommandBuffer);
-	aImageInfo.prePassStage.StartRenderPass(aCommandBuffer,Vulkan::GetRenderPass(Vulkan::RenderStageType::IdSelection),
+	aImageInfo.prePassStage.StartRenderPass(aCommandBuffer,Vulkan::GetRenderPass(Vulkan::RenderStageType::Prepass),
 		Vulkan::GetAllResolutions().at(aImageInfo.resolutionId));
 
 	auto& instanceMap = aObjectInfo.instances.GetInstances();

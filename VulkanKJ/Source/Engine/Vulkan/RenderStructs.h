@@ -29,6 +29,9 @@ namespace Vulkan
 		glm::vec4 up;
 		glm::vec4 forward;
 		glm::vec4 position;
+		glm::vec2 resolution;
+		float nearZ;
+		float farZ;
 	};
 
 	struct alignas(16) ModelInstance
@@ -57,6 +60,25 @@ namespace Vulkan
 		float pointLightRange;
 		glm::vec3 pointLightColor;
 		float pointLightIntensity;
-		
 	};
+	
+	struct ClusterCell
+	{
+		float minX{};
+		float maxX{};
+		float minY{};
+		float maxY{};
+		float minZ{};
+		float maxZ{};
+	};
+	
+	struct LightGridCell
+	{
+		uint32_t offset{};
+		uint32_t size{};
+	};
+	
+	constexpr glm::uvec3 LIGHT_CLUSTER_DIMENSIONS{16,9,24};
+	constexpr uint32_t NUMBER_OF_CLUSTERS{LIGHT_CLUSTER_DIMENSIONS.x * LIGHT_CLUSTER_DIMENSIONS.y * LIGHT_CLUSTER_DIMENSIONS.z};
+	constexpr uint32_t MAX_LIGHTS_PER_CLUSTER = 16;
 }

@@ -10,7 +10,7 @@ Vulkan::VulkanBuffer::~VulkanBuffer()
     }
 }
 
-void Vulkan::VulkanBuffer::Init(const size_t aSize, const vk::BufferUsageFlagBits aBufferType)
+void Vulkan::VulkanBuffer::Init(const size_t aSize, const vk::BufferUsageFlagBits aBufferType,vk::MemoryPropertyFlags aMemoryFlags)
 {
     Engine& engine = Engine::GetInstance();
 
@@ -22,7 +22,7 @@ void Vulkan::VulkanBuffer::Init(const size_t aSize, const vk::BufferUsageFlagBit
         Vulkan::BufferCreationInput input;
         input.logicalDevice = engine.GetLogicalDevice();
         input.physicalDevice = engine.GetPhysicalDevice();
-        input.memortyProperties = vk::MemoryPropertyFlagBits::eHostVisible | vk::MemoryPropertyFlagBits::eHostCoherent;
+        input.memortyProperties = aMemoryFlags;
         input.size = aSize;
         input.usage = aBufferType;
         

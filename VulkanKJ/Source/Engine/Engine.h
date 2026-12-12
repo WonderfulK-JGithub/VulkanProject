@@ -27,8 +27,6 @@ public:
 	
 	void BeginRender();
 	void EndRender();
-	
-	void RenderScene(VkScene* aScene);
 
 	static Engine& GetInstance();
 	
@@ -85,9 +83,6 @@ private:
 	// RenderImage myDepthRenderImage;
 	// RenderStage myCubemapStage;
 	RenderStage myImGuiStage;
-
-	SceneRenderer::SceneObjectInfo mySceneObjectInfo;
-	SceneRenderer::SceneImageInfo mySceneImageInfo;
 	
 	std::vector<Vulkan::ModelInstance> myModelInstances;
 	

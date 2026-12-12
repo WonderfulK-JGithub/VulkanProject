@@ -16,11 +16,12 @@ namespace Vulkan
 		Camera,
 		ModelInstance,
 		Light,
+		Cluster,
 	};
 	
 	
-	void CreateStageDescriptorSetLayouts();
-	void DestroyStageDescriptorSetLayouts();
+	void CreateDescriptorSetLayouts();
+	void DestroyDescriptorSetLayouts();
 
 	vk::DescriptorSetLayout GetDescriptorSetLayout(DescriptorLayoutType aType);
 	

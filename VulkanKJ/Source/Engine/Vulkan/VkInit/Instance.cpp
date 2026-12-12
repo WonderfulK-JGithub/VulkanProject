@@ -50,7 +50,7 @@ vk::Instance Vulkan::MakeInstance(const char* aApplicationName)
 		LOG_DEBUG("\t%s", extension);
 	}
 #endif
-
+	
 	std::vector<const char*> layers;
 
 #ifdef USE_VALIDATION_LAYER

@@ -9,6 +9,7 @@ namespace Vulkan
     enum class PipelineLayoutType
     {
         DefaultPipeline,
+        ClusterComputePipeline,
         Invalid,
     };
     
@@ -22,6 +23,7 @@ namespace Vulkan
         Vulkan::VulkanDescriptorSet globalDescriptorSet;
         Vulkan::VulkanDescriptorSet modelInstanceDescriptorSet;
         Vulkan::VulkanDescriptorSet lightDataDescriptorSet;
+        Vulkan::VulkanDescriptorSet clusterDescriptorSet;
     };
 	
     void BindPipelineLayout(vk::CommandBuffer aCommandBuffer, const DescriptorSetCollection& aDescriptorSets, PipelineLayoutType aType);
