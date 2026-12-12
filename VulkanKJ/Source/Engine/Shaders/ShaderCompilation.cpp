@@ -153,6 +153,10 @@ namespace Vulkan
         {
             return shaderc_shader_kind::shaderc_glsl_default_vertex_shader;
         }
+        if (extension == ".comp")
+        {
+            return shaderc_shader_kind::shaderc_glsl_default_compute_shader;
+        }
     
         return {};
     }

@@ -79,7 +79,7 @@ namespace Vulkan
                 aCommandBuffer.bindDescriptorSets(vk::PipelineBindPoint::eGraphics, pipelineLayout, 0, 
                     Vulkan::TextureDescriptor::GetInstance().GetDescriptorSet(),{});
                 aCommandBuffer.bindDescriptorSets(vk::PipelineBindPoint::eGraphics, pipelineLayout, 1, 
-                aDescriptorSets.globalDescriptorSet.GetDescriptorSet(),{});
+                aDescriptorSets.cameraDescriptorSet.GetDescriptorSet(),{});
                 aCommandBuffer.bindDescriptorSets(vk::PipelineBindPoint::eGraphics, pipelineLayout, 2, 
                 aDescriptorSets.modelInstanceDescriptorSet.GetDescriptorSet(),{});
                 aCommandBuffer.bindDescriptorSets(vk::PipelineBindPoint::eGraphics, pipelineLayout, 3, 
@@ -92,9 +92,11 @@ namespace Vulkan
                 vk::PipelineLayout pipelineLayout = Vulkan::GetPipelineLayout(Vulkan::PipelineLayoutType::ClusterComputePipeline);
                 
                 aCommandBuffer.bindDescriptorSets(vk::PipelineBindPoint::eCompute, pipelineLayout, 0, 
-                    aDescriptorSets.clusterDescriptorSet.GetDescriptorSet(),{});
-                aCommandBuffer.bindDescriptorSets(vk::PipelineBindPoint::eCompute, pipelineLayout, 3, 
                 aDescriptorSets.lightDataDescriptorSet.GetDescriptorSet(),{});
+                aCommandBuffer.bindDescriptorSets(vk::PipelineBindPoint::eCompute, pipelineLayout, 1, 
+                    aDescriptorSets.clusterDescriptorSet.GetDescriptorSet(),{});
+                aCommandBuffer.bindDescriptorSets(vk::PipelineBindPoint::eCompute, pipelineLayout, 2, 
+                aDescriptorSets.cameraDescriptorSet.GetDescriptorSet(),{});
                 
             }
             break;

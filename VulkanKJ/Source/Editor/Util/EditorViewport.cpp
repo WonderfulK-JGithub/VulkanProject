@@ -114,7 +114,6 @@ ECS::EntityID Wonder::EditorViewport::GetSelectedEntity(const SceneRenderer::Sce
         uint32_t instanceIndex = ((pixels[i] << 8u) >> 8u) - 1;
         if (pixels[i] != 0 && instanceIndex < aSceneObjectInfo.entityIDs.size())
         {
-            LOG_INFO("pixel info %u",instanceIndex - 1);
             entity = aSceneObjectInfo.entityIDs[instanceIndex];
         }
     }

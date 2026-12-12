@@ -8,17 +8,8 @@ layout(set = 0,binding = 1) uniform samplerCube cubemaps[];
 
 layout(std140,set = 1,binding = 0) uniform UBO
 {
-    mat4 view;
-    mat4 projection;
-    mat4 viewProjection;
-    vec4 right;
-    vec4 up;
-    vec4 forward;
-    vec4 position;
-    vec2 resolution;
-    float nearZ;
-    float farZ;
-}cameraData;
+    CameraData cameraData;
+};
 
 struct ModelInstance
 {

@@ -161,7 +161,6 @@ void Vulkan::DisplayDebugTab()
 
 bool Vulkan::Internal::TryCompileShader(const Filepath& aFilename)
 {
-    Filepath shaderFolderPath = Wonder::GetSourcePath() / "Engine/Shaders";
     Filepath spvDirectory = Wonder::GetBinPath() / "Shaders";
     
     if (localHasLoadedNames == false)
@@ -194,6 +193,10 @@ Filepath Vulkan::Internal::GetSpvFilename(const Filepath& aFilename)
     else if (extension == ".frag")
     {
         spvFileName += "_F";
+    }
+    else if (extension == ".comp")
+    {
+        spvFileName += "_C";
     }
     else
     {
@@ -239,6 +242,10 @@ void Vulkan::Internal::LoadAllShaderNamesAndPaths()
         else if (extension == ".frag")
         {
             localFragmentNamesAndPaths.emplace(nameId,item.path());
+            localAllShaderNamesAndPaths.emplace(nameId,item.path());
+        }
+        else if (extension == ".comp")
+        {
             localAllShaderNamesAndPaths.emplace(nameId,item.path());
         }
     }

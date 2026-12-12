@@ -6,6 +6,7 @@
 #include "AssetManagement/AssetRegistry.h"
 #include "AssetManagement/ModelAsset.h"
 #include "Math/Conversions.h"
+#include "Shaders/ComputeShader.h"
 #include "Vulkan/VkInit/PipelineLayout.h"
 
 namespace SceneRenderer
@@ -13,6 +14,8 @@ namespace SceneRenderer
     static vk::DescriptorPool localGlobalDescriptorPool;
 	static vk::DescriptorPool localModelInstanceDescriptorPool;
 	static vk::DescriptorPool localLightDataDescriptorPool;
+	
+	static Vulkan::ComputeShader localClusterCreationShader;
 }
 
 void SceneRenderer::CreateSceneImageInfo(SceneImageInfo& aInfoOut,RenderImage& aFinalRenderImage, const vk::Extent2D aSize)
@@ -60,7 +63,7 @@ void SceneRenderer::CreateSceneObjectInfo(SceneObjectInfo& aInfoOut)
 		vk::BufferUsageFlagBits::eStorageBuffer,clusterFlags);
 	aInfoOut.lightGrid.Init(sizeof(Vulkan::LightGridCell) * Vulkan::NUMBER_OF_CLUSTERS,vk::BufferUsageFlagBits::eStorageBuffer,clusterFlags);
 	
-	aInfoOut.descriptorSetCollection.globalDescriptorSet.Init(localGlobalDescriptorPool,
+	aInfoOut.descriptorSetCollection.cameraDescriptorSet.Init(localGlobalDescriptorPool,
 		Vulkan::GetDescriptorSetLayout(Vulkan::DescriptorLayoutType::Camera));
 	aInfoOut.descriptorSetCollection.modelInstanceDescriptorSet.Init(localModelInstanceDescriptorPool,
 		Vulkan::GetDescriptorSetLayout(Vulkan::DescriptorLayoutType::ModelInstance));
@@ -69,14 +72,22 @@ void SceneRenderer::CreateSceneObjectInfo(SceneObjectInfo& aInfoOut)
 	aInfoOut.descriptorSetCollection.clusterDescriptorSet.Init(localLightDataDescriptorPool,
 		Vulkan::GetDescriptorSetLayout(Vulkan::DescriptorLayoutType::Cluster));
 	
-	aInfoOut.descriptorWriter.AddDescriptorInfo(aInfoOut.descriptorSetCollection.globalDescriptorSet,aInfoOut.cameraDataBuffer,
+	aInfoOut.descriptorWriter.AddDescriptorInfo(aInfoOut.descriptorSetCollection.cameraDescriptorSet,aInfoOut.cameraDataBuffer,
 		vk::DescriptorType::eUniformBuffer,0);
 	aInfoOut.descriptorWriter.AddDescriptorInfo(aInfoOut.descriptorSetCollection.modelInstanceDescriptorSet,aInfoOut.instanceBuffer,
 		vk::DescriptorType::eStorageBuffer,0);
+	
 	aInfoOut.descriptorWriter.AddDescriptorInfo(aInfoOut.descriptorSetCollection.lightDataDescriptorSet,aInfoOut.lightDataBuffer,
 		vk::DescriptorType::eUniformBuffer,0);
 	aInfoOut.descriptorWriter.AddDescriptorInfo(aInfoOut.descriptorSetCollection.lightDataDescriptorSet,aInfoOut.pointLightBuffer,
 		vk::DescriptorType::eStorageBuffer,1);
+	aInfoOut.descriptorWriter.AddDescriptorInfo(aInfoOut.descriptorSetCollection.lightDataDescriptorSet,aInfoOut.lightGrid,
+		vk::DescriptorType::eStorageBuffer,2);
+	aInfoOut.descriptorWriter.AddDescriptorInfo(aInfoOut.descriptorSetCollection.lightDataDescriptorSet,aInfoOut.pointLightIndexBuffer,
+		vk::DescriptorType::eStorageBuffer,3);
+	
+	aInfoOut.descriptorWriter.AddDescriptorInfo(aInfoOut.descriptorSetCollection.clusterDescriptorSet,aInfoOut.clusterBuffer,
+		vk::DescriptorType::eStorageBuffer,0);
 }
 
 void SceneRenderer::DestroySceneImageInfo(SceneImageInfo& aInfoOut)
@@ -134,6 +145,8 @@ void SceneRenderer::Init()
 		input.types.push_back(vk::DescriptorType::eStorageBuffer);
 		localLightDataDescriptorPool = Vulkan::MakeDescriptorPool(engine.GetLogicalDevice(), 100, input);
 	}
+	
+	localClusterCreationShader.Initialize("ClusterCreation.comp"_tgaid,Vulkan::PipelineLayoutType::ClusterComputePipeline);
 }
 
 void SceneRenderer::Destroy()
@@ -141,6 +154,8 @@ void SceneRenderer::Destroy()
 	Engine::GetInstance().GetLogicalDevice().destroyDescriptorPool(localGlobalDescriptorPool);
 	Engine::GetInstance().GetLogicalDevice().destroyDescriptorPool(localModelInstanceDescriptorPool);
 	Engine::GetInstance().GetLogicalDevice().destroyDescriptorPool(localLightDataDescriptorPool);
+	
+	localClusterCreationShader.Destroy();
 }
 
 void SceneRenderer::Render(vk::CommandBuffer aCommandBuffer,SceneImageInfo& aImageInfo,SceneObjectInfo& aObjectInfo)
@@ -151,6 +166,7 @@ void SceneRenderer::Render(vk::CommandBuffer aCommandBuffer,SceneImageInfo& aIma
 	Internal::RenderPrePass(aCommandBuffer,aImageInfo,aObjectInfo);
 	Internal::RenderId(aCommandBuffer,aImageInfo,aObjectInfo);
 	Internal::RenderCubemap(aCommandBuffer,aImageInfo,aObjectInfo);
+	Internal::GenerateCluster(aCommandBuffer,aImageInfo,aObjectInfo);
 	Internal::RenderForward(aCommandBuffer,aImageInfo,aObjectInfo);
 	Internal::RenderSelection(aCommandBuffer,aImageInfo,aObjectInfo);
 	Internal::CopyToFinalImage(aCommandBuffer,aImageInfo,aObjectInfo);
@@ -320,6 +336,15 @@ void SceneRenderer::Internal::RenderForward(vk::CommandBuffer aCommandBuffer, Sc
 	
 
 	aCommandBuffer.endRenderPass();
+}
+
+void SceneRenderer::Internal::GenerateCluster(vk::CommandBuffer aCommandBuffer, [[maybe_unused]] SceneImageInfo& aImageInfo, 
+	[[maybe_unused]] const SceneObjectInfo& aObjectInfo)
+{
+	Vulkan::BindPipelineLayout(aCommandBuffer,aObjectInfo.descriptorSetCollection,Vulkan::PipelineLayoutType::ClusterComputePipeline);
+	localClusterCreationShader.Bind(aCommandBuffer);
+	
+	aCommandBuffer.dispatch(Vulkan::LIGHT_CLUSTER_DIMENSIONS.x,Vulkan::LIGHT_CLUSTER_DIMENSIONS.y,Vulkan::LIGHT_CLUSTER_DIMENSIONS.z);
 }
 
 void SceneRenderer::Internal::RenderId(vk::CommandBuffer aCommandBuffer, SceneImageInfo& aImageInfo, const SceneObjectInfo& aObjectInfo)

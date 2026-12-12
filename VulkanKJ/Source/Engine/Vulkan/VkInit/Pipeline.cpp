@@ -94,6 +94,27 @@ vk::Pipeline Vulkan::MakeGraphicsPipeline(const GraphicsPipelineInBundle& aSpeci
     return graphicsPipeline;
 }
 
+vk::Pipeline Vulkan::MakeComputePipeline(const ComputePipelineInBundle& aSpecification)
+{
+    std::vector<vk::PipelineShaderStageCreateInfo> shaderStages;
+
+    vk::ComputePipelineCreateInfo pipelineInfo{};
+    pipelineInfo.stage  = Vulkan::GetShaderInfo(aSpecification.computeShaderFilePath,aSpecification.device, vk::ShaderStageFlagBits::eCompute);
+    pipelineInfo.layout = aSpecification.layout;
+
+    vk::Pipeline computePipeline{};
+    try
+    {
+        computePipeline = aSpecification.device.createComputePipeline(nullptr,pipelineInfo).value;
+    }
+    catch (vk::SystemError err)
+    {
+        LOG_ERROR("Failed to create Graphics Pipeline, %s", err.what());
+    }
+    
+    return computePipeline;
+}
+
 namespace Vulkan::Internal
 {
     vk::PipelineInputAssemblyStateCreateInfo MakeDefaultInputAssemblyInfo()

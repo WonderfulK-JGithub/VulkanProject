@@ -20,7 +20,7 @@ namespace Vulkan
     
     struct DescriptorSetCollection
     {
-        Vulkan::VulkanDescriptorSet globalDescriptorSet;
+        Vulkan::VulkanDescriptorSet cameraDescriptorSet;
         Vulkan::VulkanDescriptorSet modelInstanceDescriptorSet;
         Vulkan::VulkanDescriptorSet lightDataDescriptorSet;
         Vulkan::VulkanDescriptorSet clusterDescriptorSet;

@@ -1,11 +1,11 @@
-﻿#include "DescriptorSetTypes/CameraDescriptorSet.glsl"
+#include "DescriptorSetTypes/CameraDescriptorSet.glsl"
 
 #include "DescriptorSetTypes/LightDescriptorSet.glsl"
 
 layout(set = 0,binding = 0) uniform lightUBO
 {
-    LightUBOData data;
-} lightData;
+    LightUBOData lightData;
+};
 
 layout(std430,set = 0, binding = 1) readonly buffer pointLightBuffer
 {
@@ -32,10 +32,10 @@ struct ClusterCell
     float maxZ;
 };
 
-layout(std430,set = 1, binding = 0) readonly buffer clusterCellBuffer
+layout(std430,set = 1, binding = 0) buffer clusterCellBuffer
 {
     ClusterCell clusterCells[];
-} CluderCellData;
+} ClusterCellData;
 
 layout(std140,set = 2,binding = 0) uniform UBO
 {

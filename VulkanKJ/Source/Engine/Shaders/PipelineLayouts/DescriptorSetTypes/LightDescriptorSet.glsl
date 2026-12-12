@@ -7,6 +7,9 @@ struct LightUBOData
     vec4 directionalLightColor;
     uint numPointLights;
     uint numSpotLights;
+    uint numClustersX;
+    uint numClustersY;
+    uint numClustersZ;
 };
 
 struct PointLightInstance

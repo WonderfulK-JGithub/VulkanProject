@@ -4,14 +4,10 @@
 #include "DepthStencil.h"
 #include "../RenderStructs.h"
 #include "../VkMesh.h"
+#include "Util/ImGuiUtil.h"
+
 namespace Vulkan
 {
-	enum class PipelineType
-	{
-		Cubemap,
-		Default,
-	};
-
 	struct GraphicsPipelineInBundle
 	{
 		vk::Device device;
@@ -27,8 +23,16 @@ namespace Vulkan
 		Vulkan::VertexLayoutType vertexType;
 		Vulkan::DepthStencilType depthStencilType;
 	};
+	
+	struct ComputePipelineInBundle
+	{
+		vk::Device device;
+		vk::PipelineLayout layout;
+		std::string computeShaderFilePath;
+	};
 
 	vk::Pipeline MakeGraphicsPipeline(const GraphicsPipelineInBundle& aSpecification);
+	vk::Pipeline MakeComputePipeline(const ComputePipelineInBundle& aSpecification);
 
 	namespace Internal
 	{

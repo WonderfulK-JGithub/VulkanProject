@@ -102,6 +102,7 @@ void CameraController::SetSceneCameraInfo(SceneRenderer::SceneObjectInfo& aScene
     //bruh[3].z *= -1.f;
     aSceneObjectInfo.cameraData.view = glm::inverse(bruh);
     aSceneObjectInfo.cameraData.projection = myProjection;
+    aSceneObjectInfo.cameraData.inverseProjection = glm::inverse(myProjection);
     aSceneObjectInfo.cameraData.viewProjection = myProjection * aSceneObjectInfo.cameraData.view;
 
     aSceneObjectInfo.cameraData.right = myTransform[0];
