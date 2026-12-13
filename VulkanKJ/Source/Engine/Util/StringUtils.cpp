@@ -37,6 +37,10 @@ namespace Goose::StringUtils
         {
             aLine.erase(0, pos + aDelimiter.length());
         }
+        else
+        {
+            return {};
+        }
         
         return aLine;
     }
@@ -49,7 +53,7 @@ namespace Goose::StringUtils
             return aLine.substr(0, pos);
         }
         
-        return aLine;
+        return {};
     }
 
     std::string GetBetween(const std::string& aLine, const std::string& aBegin, const std::string& aEnd)

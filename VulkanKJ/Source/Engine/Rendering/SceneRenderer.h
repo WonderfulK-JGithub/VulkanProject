@@ -11,6 +11,13 @@ namespace SceneRenderer
 {
     constexpr uint32_t MAX_LINE_COUNT = 50000;
     
+    enum class SceneRenderImageType
+    {
+        DepthBuffer,
+        IntermediateTarget,
+        IdImage,
+    };
+    
     struct LightSettings
     {
         Wonder::MaterialId skyboxMaterial = Wonder::TEST_CUBEMAP_MATERIAL;
@@ -70,6 +77,8 @@ namespace SceneRenderer
     
     void DestroySceneImageInfo(SceneImageInfo& aInfoOut);
     void DestroySceneObjectInfo(SceneObjectInfo& aInfoOut);
+    
+    RenderImageId GetSceneRenderImageId(SceneRenderImageType aType);
     
     void Init();
     void Destroy();

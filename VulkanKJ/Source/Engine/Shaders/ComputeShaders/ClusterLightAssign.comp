@@ -6,6 +6,12 @@
 
 #include "../PipelineLayouts/ClusterComputePipelineLayout.glsl"
 
+#include "../defines.glsl"
+
+layout(push_constant) uniform Constants {
+    RenderImageIndex depthBufferIndex;
+}push;
+
 bool sphereAABBIntersection(vec3 center, float radius, vec3 aabbMin, vec3 aabbMax)
 {
     // closest point on the AABB to the sphere center

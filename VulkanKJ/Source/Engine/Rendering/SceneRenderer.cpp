@@ -17,6 +17,7 @@ namespace SceneRenderer
 	
 	static Vulkan::ComputeShader localClusterCreationShader;
 	static Vulkan::ComputeShader localClusterLightAssignShader;
+	static SceneImageInfo* localCurrentSceneImageInfo = nullptr;
 }
 
 void SceneRenderer::CreateSceneImageInfo(SceneImageInfo& aInfoOut,RenderImage& aFinalRenderImage, const vk::Extent2D aSize)
@@ -123,6 +124,21 @@ void SceneRenderer::DestroySceneObjectInfo(SceneObjectInfo& aInfoOut)
 	aInfoOut.lightGrid.Destroy();
 }
 
+RenderImageId SceneRenderer::GetSceneRenderImageId(const SceneRenderImageType aType)
+{
+	switch (aType)
+	{
+		case SceneRenderImageType::DepthBuffer:
+			return localCurrentSceneImageInfo->depthImage.GetRenderImageId(Engine::GetInstance().GetCurrentSwapchainIndex());
+		case SceneRenderImageType::IntermediateTarget:
+			return localCurrentSceneImageInfo->intermediateImage.GetRenderImageId(Engine::GetInstance().GetCurrentSwapchainIndex());
+		case SceneRenderImageType::IdImage:
+			return localCurrentSceneImageInfo->idSelectionImage.GetRenderImageId(Engine::GetInstance().GetCurrentSwapchainIndex());
+	}
+	
+	return {};
+}
+
 void SceneRenderer::Init()
 {
 	Engine& engine = Engine::GetInstance();
@@ -165,6 +181,8 @@ void SceneRenderer::Destroy()
 
 void SceneRenderer::Render(vk::CommandBuffer aCommandBuffer,SceneImageInfo& aImageInfo,SceneObjectInfo& aObjectInfo)
 {
+	localCurrentSceneImageInfo = &aImageInfo;
+	
 	Internal::SetUpViewportAndScissor(aCommandBuffer,aImageInfo);
 	
 	Internal::Prepare(aCommandBuffer,aObjectInfo);
@@ -425,9 +443,6 @@ void SceneRenderer::Internal::RenderSelection(vk::CommandBuffer aCommandBuffer, 
 	auto& materials = Wonder::GetMaterialRegistry().AccessAssetMap();
 	Wonder::MaterialAsset& selectionMaterial = materials.at(Wonder::SELECTION_FULLSCREEN_MATERIAL);
 	Vulkan::BindPipelineLayout(aCommandBuffer,aObjectInfo.descriptorSetCollection,Vulkan::PipelineLayoutType::DefaultPipeline);
-		
-	selectionMaterial.RemoveRenderImages();
-	selectionMaterial.AddRenderImage(aImageInfo.idSelectionImage.GetRenderImageId(Engine::GetInstance().GetCurrentSwapchainIndex()));
 	
 	selectionMaterial.Bind(aCommandBuffer);
 	
@@ -449,8 +464,6 @@ void SceneRenderer::Internal::CopyToFinalImage(vk::CommandBuffer aCommandBuffer,
 		
 		Vulkan::BindPipelineLayout(aCommandBuffer,aObjectInfo.descriptorSetCollection,Vulkan::PipelineLayoutType::DefaultPipeline);
 		
-		material.RemoveRenderImages();
-		material.AddRenderImage(aImageInfo.intermediateImage.GetRenderImageId(engine.GetCurrentSwapchainIndex()));
 		material.Bind(aCommandBuffer);
 	}
 	else
@@ -462,8 +475,6 @@ void SceneRenderer::Internal::CopyToFinalImage(vk::CommandBuffer aCommandBuffer,
 		
 		Vulkan::BindPipelineLayout(aCommandBuffer,aObjectInfo.descriptorSetCollection,Vulkan::PipelineLayoutType::DefaultPipeline);
 		
-		material.RemoveRenderImages();
-		material.AddRenderImage(aImageInfo.intermediateImage.GetRenderImageId(engine.GetCurrentSwapchainIndex()));
 		material.Bind(aCommandBuffer);
 	}
 	

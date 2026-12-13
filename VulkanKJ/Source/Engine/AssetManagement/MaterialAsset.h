@@ -10,6 +10,7 @@
 #include "Shaders/ShaderReflection.h"
 #include "Util/StringRegistry.h"
 #include "Util/Container/FixedString.h"
+#include "Shaders/PushConstantUtil.h"
 #include "Vulkan/VkInit/DepthStencil.h"
 #include "Vulkan/VkInit/Descriptors.h"
 
@@ -27,11 +28,7 @@ namespace Wonder
 	
 	inline constexpr const char* globalMaterialTypeNames[]{"Skybox","Mesh","Line","Fullscreen"};
 	
-	struct PushConstantProperty
-	{
-		ShaderReflection::PushConstantInfo info;
-		Goose::String32 name;
-	};
+	
 	
 	class MaterialAsset
 	{
@@ -40,13 +37,15 @@ namespace Wonder
 		void SaveToJson(nlohmann::json& aJson);
 		
 		void CopyFromOther(const MaterialAsset& aOther);
-		void AdjustPushConstantsToReflection();
+		void AdjustMaterialPushConstantsToReflection();
 		
 		void InitEngine(MaterialId aId);
 		
 		void AddTexture(Wonder::TextureId aTextureId);
 		void AddRenderImage(RenderImageId aImageId);
 		void RemoveRenderImages();
+		
+		void SetPushConstantProperty(const PushConstantProperty& aPushConstantProperty);
 
 		Tga::StringId& AccessVertexShaderName();
 		Tga::StringId& AccessFragmentShaderName();

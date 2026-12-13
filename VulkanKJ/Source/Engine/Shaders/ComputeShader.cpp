@@ -1,6 +1,7 @@
 ﻿#include "ComputeShader.h"
 
 #include "Engine.h"
+#include "Shaders.h"
 #include "Util/PostMaster/PostMaster.h"
 
 Vulkan::ComputeShader::ComputeShader()
@@ -21,15 +22,8 @@ void Vulkan::ComputeShader::OnShaderRecompiled(const Wonder::ShaderCompileEvent 
         
         Engine::GetInstance().WaitForIdle();
         
-        vk::Device logicalDevice = Engine::GetInstance().GetLogicalDevice(); 
-        logicalDevice.destroyPipeline(myPipeline);
-        
-        Vulkan::ComputePipelineInBundle specification{};
-        specification.device = logicalDevice;
-        specification.computeShaderFilePath = myShaderName.GetString();
-        specification.layout = GetPipelineLayout(myPipelineLayoutType);
-    
-        myPipeline = Vulkan::MakeComputePipeline(specification);
+        Destroy();
+        Build();
     }
 }
 
@@ -38,12 +32,7 @@ void Vulkan::ComputeShader::Initialize(const Tga::StringId aShader, const Pipeli
     myShaderName = aShader;
     myPipelineLayoutType = aPipelineType;
     
-    Vulkan::ComputePipelineInBundle specification{};
-    specification.device = Engine::GetInstance().GetLogicalDevice();
-    specification.computeShaderFilePath = myShaderName.GetString();
-    specification.layout = GetPipelineLayout(myPipelineLayoutType);
-    
-    myPipeline = Vulkan::MakeComputePipeline(specification);
+    Build();
 }
 
 void Vulkan::ComputeShader::Bind(const vk::CommandBuffer aCommandBuffer) const
@@ -56,4 +45,29 @@ void Vulkan::ComputeShader::Destroy()
     vk::Device logicalDevice = Engine::GetInstance().GetLogicalDevice(); 
     logicalDevice.destroyPipeline(myPipeline);
     myPipeline = nullptr;
+}
+
+void Vulkan::ComputeShader::Build()
+{
+    Vulkan::ComputePipelineInBundle specification{};
+    specification.device = Engine::GetInstance().GetLogicalDevice();
+    specification.computeShaderFilePath = myShaderName.GetString();
+    specification.layout = GetPipelineLayout(myPipelineLayoutType);
+    
+    myPipeline = Vulkan::MakeComputePipeline(specification);
+    
+    AdjustComputePushConstantsToReflection();
+}
+
+void Vulkan::ComputeShader::AdjustComputePushConstantsToReflection()
+{
+    if (myShaderName.IsEmpty())
+    {
+        return;
+    }
+    
+    Goose::MappedVector<std::string,ShaderReflection::PushConstantInfo> actualPushConstants = 
+        ShaderReflection::GetShaderReflectionInfo(Vulkan::GetAllComputeNamesAndPaths().at(myShaderName)).pushConstantsInfo;
+
+    AdjustPushConstantsToReflection(actualPushConstants,myPushConstants);
 }

@@ -25,6 +25,7 @@ void ShaderReflection::InitializeDefaultValues()
     localPushConstantDefaultValues = {
         {"TextureIndex",{.type = PushConstantType::TextureIndex,.data = std::array<char,16>{}}},
         {"CubemapIndex",{.type = PushConstantType::CubemapIndex,.data = std::array<char,16>{}}},
+        {"RenderImageIndex",{.type = PushConstantType::RenderImageIndex,.data = std::array<char,16>{}}},
         {"ColorValue",{.type = PushConstantType::Color,.data = std::array<char,16>{}}},
         {"float",{.type = PushConstantType::Float,.data = std::array<char,16>{}}},
         {"vec2",{.type = PushConstantType::Vector2,.data = std::array<char,16>{}}},
@@ -120,6 +121,12 @@ Goose::MappedVector<std::string, ShaderReflection::PushConstantInfo> ShaderRefle
 std::string aShaderText)
 {
     aShaderText = Goose::StringUtils::GetAfter(aShaderText,"push_constant");
+    
+    if (aShaderText.empty())
+    {
+        return{};
+    }
+    
     aShaderText = Goose::StringUtils::GetAfter(aShaderText,"{");
     aShaderText = Goose::StringUtils::GetBefore(aShaderText,"}");
     Goose::StringUtils::RemoveAll(aShaderText,';');

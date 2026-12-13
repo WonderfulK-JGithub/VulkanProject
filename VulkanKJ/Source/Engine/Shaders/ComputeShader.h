@@ -1,4 +1,5 @@
 ﻿#pragma once
+#include "PushConstantUtil.h"
 #include "Util/StringRegistry.h"
 #include "Util/PostMaster/EventTypes.h"
 #include "Vulkan/VkInit/PipelineLayout.h"
@@ -18,6 +19,12 @@ namespace Vulkan
         
         void Destroy();
     private:
+        void Build();
+        
+        void AdjustComputePushConstantsToReflection();
+        
+        std::vector<Wonder::PushConstantProperty> myPushConstants;
+        
         vk::Pipeline myPipeline;
         Tga::StringId myShaderName;
         PipelineLayoutType myPipelineLayoutType;

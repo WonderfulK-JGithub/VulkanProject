@@ -70,7 +70,7 @@ void Wonder::MaterialAsset::Init(const nlohmann::json& aJson)
         }
     }
     
-    AdjustPushConstantsToReflection();
+    AdjustMaterialPushConstantsToReflection();
     
     SetRenderStage(aJson["myRenderStage"].get<Vulkan::RenderStageType>());
     myMaterialType = aJson["myMaterialType"].get<MaterialType>();
@@ -151,7 +151,7 @@ void Wonder::MaterialAsset::CopyFromOther(const MaterialAsset& aOther)
     SetRenderStage(aOther.myRenderStage);
 }
 
-void Wonder::MaterialAsset::AdjustPushConstantsToReflection()
+void Wonder::MaterialAsset::AdjustMaterialPushConstantsToReflection()
 {
     if (myFragmentShaderName.IsEmpty())
     {
@@ -161,27 +161,7 @@ void Wonder::MaterialAsset::AdjustPushConstantsToReflection()
     Goose::MappedVector<std::string,ShaderReflection::PushConstantInfo> actualPushConstants = 
         ShaderReflection::GetShaderReflectionInfo(Vulkan::GetAllFragmentNamesAndPaths().at(myFragmentShaderName)).pushConstantsInfo;
 
-    for (auto& pushConstant : myPushConstants)
-    {
-        if (actualPushConstants.contains(pushConstant.name.c_str()))
-        {
-            ShaderReflection::PushConstantInfo& info = actualPushConstants.at(pushConstant.name.c_str());
-            if (info.type == pushConstant.info.type)
-            {
-                info = pushConstant.info;
-            }
-        }
-    }
-    
-    myPushConstants.clear();
-
-    for (uint32_t i = 0; i < actualPushConstants.size(); ++i)
-    {
-        PushConstantProperty pushConstant;
-        pushConstant.name = actualPushConstants.dataKeys()[i];
-        pushConstant.info = actualPushConstants.data()[i];
-        myPushConstants.emplace_back(pushConstant);
-    }
+    AdjustPushConstantsToReflection(actualPushConstants,myPushConstants);
 }
 
 void Wonder::MaterialAsset::InitEngine(const MaterialId aId)
@@ -193,7 +173,7 @@ void Wonder::MaterialAsset::AddTexture(const Wonder::TextureId aTextureId)
 {
     PushConstantProperty pushConstant;
     pushConstant.info.type = ShaderReflection::PushConstantType::TextureIndex;
-    std::copy_n(reinterpret_cast<const char*>(&aTextureId),sizeof(aTextureId),pushConstant.info.data.data());
+    pushConstant.SetData(aTextureId);
     myPushConstants.emplace_back(pushConstant);
 }
 
@@ -201,7 +181,7 @@ void Wonder::MaterialAsset::AddRenderImage(const RenderImageId aImageId)
 {
     PushConstantProperty pushConstant;
     pushConstant.info.type = ShaderReflection::PushConstantType::RenderImageIndex;
-    std::copy_n(reinterpret_cast<const char*>(&aImageId),sizeof(aImageId),pushConstant.info.data.data());
+    pushConstant.SetData(aImageId);
     myPushConstants.emplace_back(pushConstant);
 }
 
@@ -214,6 +194,30 @@ void Wonder::MaterialAsset::RemoveRenderImages()
             myPushConstants.erase(myPushConstants.begin() + i);
             i--;
         }
+    }
+}
+
+void Wonder::MaterialAsset::SetPushConstantProperty(const PushConstantProperty& aPushConstantProperty)
+{
+    for (uint32_t i = 0; i < myPushConstants.size(); ++i)
+    {
+        if (myPushConstants[i].name == aPushConstantProperty.name)
+        {
+            if (myPushConstants[i].info.type == ShaderReflection::PushConstantType::RenderImageIndex)
+            {
+                myPushConstants[i] = aPushConstantProperty;
+                return;
+            }
+            
+            LOG_WARNING("Tried to set property %s with incorrect type",aPushConstantProperty.name.c_str());
+            return;
+        }
+    }
+    
+    LOG_WARNING("Tried to set property with name %s that does not exist, available properties are:",aPushConstantProperty.name.c_str());
+    for (uint32_t i = 0; i < myPushConstants.size(); ++i)
+    {
+        LOG_WARNING("%s",aPushConstantProperty.name.c_str());
     }
 }
 
@@ -263,68 +267,7 @@ void Wonder::MaterialAsset::Bind(const vk::CommandBuffer aCommandBuffer) const
     aCommandBuffer.bindPipeline(vk::PipelineBindPoint::eGraphics,myPipeline);
 
     std::vector<char> uploadPushConstantData;
-
-    for (auto& pushConstant : myPushConstants)
-    {
-        size_t currentSize = uploadPushConstantData.size();
-        switch (pushConstant.info.type)
-        {
-            case ShaderReflection::PushConstantType::Padding:
-            {
-                uint32_t paddingAmount = *reinterpret_cast<const uint32_t*>(pushConstant.info.data.data());
-                uploadPushConstantData.resize(currentSize + paddingAmount);
-            }
-            break;
-            case ShaderReflection::PushConstantType::TextureIndex:
-            {
-                uint32_t textureIndex = Vulkan::TextureDescriptor::GetInstance().GetTextureIndex(*
-                    reinterpret_cast<const TextureId*>(pushConstant.info.data.data()));
-                uploadPushConstantData.resize(currentSize + sizeof(textureIndex));
-                std::copy_n(reinterpret_cast<char*>(&textureIndex),sizeof(textureIndex),uploadPushConstantData.data() + currentSize);
-            }
-                break;
-            case ShaderReflection::PushConstantType::CubemapIndex:
-            {
-                uint32_t cubemapIndex = Vulkan::TextureDescriptor::GetInstance().GetCubemapIndex(*
-                    reinterpret_cast<const TextureId*>(pushConstant.info.data.data()));
-                uploadPushConstantData.resize(currentSize + sizeof(cubemapIndex));
-                std::copy_n(reinterpret_cast<char*>(&cubemapIndex),sizeof(cubemapIndex),uploadPushConstantData.data() + currentSize);
-            }
-            break;
-            case ShaderReflection::PushConstantType::RenderImageIndex:
-            {
-                uint32_t renderImageIndex = Vulkan::TextureDescriptor::GetInstance().GetRenderImageTextureIndex(*
-                   reinterpret_cast<const RenderImageId*>(pushConstant.info.data.data()));
-                uploadPushConstantData.resize(currentSize + sizeof(renderImageIndex));
-                std::copy_n(reinterpret_cast<char*>(&renderImageIndex),sizeof(renderImageIndex),uploadPushConstantData.data() + currentSize);
-            }
-                break;
-            case ShaderReflection::PushConstantType::Float:
-            {
-                uploadPushConstantData.resize(currentSize + sizeof(float));
-                std::copy_n(pushConstant.info.data.data(),sizeof(float),uploadPushConstantData.data() + currentSize);
-            }
-            break;
-            case ShaderReflection::PushConstantType::Vector2:
-            {
-                uploadPushConstantData.resize(currentSize + sizeof(glm::vec2));
-                std::copy_n(pushConstant.info.data.data(),sizeof(glm::vec2),uploadPushConstantData.data() + currentSize);
-            }
-            break;
-            case ShaderReflection::PushConstantType::Vector3:
-            {
-                uploadPushConstantData.resize(currentSize + sizeof(glm::vec3));
-                std::copy_n(pushConstant.info.data.data(),sizeof(glm::vec3),uploadPushConstantData.data() + currentSize);
-            }
-            break;
-            case ShaderReflection::PushConstantType::Color:
-            {
-                uploadPushConstantData.resize(currentSize + sizeof(glm::vec4));
-                std::copy_n(pushConstant.info.data.data(),sizeof(glm::vec4),uploadPushConstantData.data() + currentSize);
-            }
-            break;
-        }
-    }
+    AssignPushConstantData(myPushConstants, uploadPushConstantData);
     
     if (uploadPushConstantData.empty() == false)
     {

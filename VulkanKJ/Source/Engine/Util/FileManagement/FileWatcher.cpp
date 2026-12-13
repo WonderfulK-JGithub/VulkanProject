@@ -173,7 +173,7 @@ namespace Wonder::FileWatcher
                     auto& material = materials.data()[i];
                     if (material.AccessVertexShaderName() == shaderId || material.AccessFragmentShaderName() == shaderId)
                     {
-                        material.AdjustPushConstantsToReflection();
+                        material.AdjustMaterialPushConstantsToReflection();
                         MaterialBuildQueue::AddMaterialToQueue(materials.dataKeys()[i]);
                     }
                 }

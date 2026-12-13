@@ -22,6 +22,7 @@ namespace Vulkan
     Goose::MappedVector<Tga::StringId, Filepath> localAllShaderNamesAndPaths;
     Goose::MappedVector<Tga::StringId, Filepath> localVertexNamesAndPaths;
     Goose::MappedVector<Tga::StringId, Filepath> localFragmentNamesAndPaths;
+    Goose::MappedVector<Tga::StringId, Filepath> localComputeNamesAndPaths;
     
     bool localHasLoadedNames{};
 }
@@ -95,6 +96,16 @@ Goose::MappedVector<Tga::StringId, Filepath>& Vulkan::GetAllFragmentNamesAndPath
     }
     
     return localFragmentNamesAndPaths;
+}
+
+Goose::MappedVector<Tga::StringId, Filepath>& Vulkan::GetAllComputeNamesAndPaths()
+{
+    if (localHasLoadedNames == false)
+    {
+        Internal::LoadAllShaderNamesAndPaths();
+    }
+    
+    return localComputeNamesAndPaths;
 }
 
 vk::PipelineShaderStageCreateInfo Vulkan::GetShaderInfo(const std::string& aFilename, vk::Device aDevice, vk::ShaderStageFlagBits aStage)
@@ -247,6 +258,7 @@ void Vulkan::Internal::LoadAllShaderNamesAndPaths()
         else if (extension == ".comp")
         {
             localAllShaderNamesAndPaths.emplace(nameId,item.path());
+            localComputeNamesAndPaths.emplace(nameId,item.path());
         }
     }
     
@@ -300,7 +312,7 @@ void Vulkan::Internal::CompileAllShaders()
                 auto& material = materials.data()[i];
                 if (material.AccessVertexShaderName() == shaderId || material.AccessFragmentShaderName() == shaderId)
                 {
-                    material.AdjustPushConstantsToReflection();
+                    material.AdjustMaterialPushConstantsToReflection();
                     MaterialBuildQueue::AddMaterialToQueue(materials.dataKeys()[i]);
                 }
             }

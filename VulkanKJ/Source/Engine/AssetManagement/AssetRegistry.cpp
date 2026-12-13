@@ -3,6 +3,7 @@
 
 #include "PrefabAsset.h"
 #include "TextureAsset.h"
+#include "Rendering/SceneRenderer.h"
 
 namespace Wonder
 {
@@ -125,7 +126,7 @@ void Wonder::RegisterDefaultMaterials()
 		triangleMaterial.SetMaterialType(MaterialType::Mesh);
 		triangleMaterial.AddTexture(Wonder::TEST_TEXTURE_1);
 	
-		triangleMaterial.AdjustPushConstantsToReflection();
+		triangleMaterial.AdjustMaterialPushConstantsToReflection();
 		
 		triangleMaterial.Build();
 		
@@ -141,7 +142,7 @@ void Wonder::RegisterDefaultMaterials()
 		squareMaterial.SetMaterialType(MaterialType::Mesh);
 		squareMaterial.AddTexture(Wonder::TEST_TEXTURE_2);
 	
-		squareMaterial.AdjustPushConstantsToReflection();
+		squareMaterial.AdjustMaterialPushConstantsToReflection();
 		squareMaterial.Build();
 		
 		localMaterialRegistry.RegisterAssetCopy(squareMaterial,TEST_MATERIAL_2,"Square_Material");
@@ -156,7 +157,7 @@ void Wonder::RegisterDefaultMaterials()
 		objMaterial.SetMaterialType(MaterialType::Mesh);
 		objMaterial.AddTexture(Wonder::TEST_TEXTURE_3);
 	
-		objMaterial.AdjustPushConstantsToReflection();
+		objMaterial.AdjustMaterialPushConstantsToReflection();
 		objMaterial.Build();
 		
 		localMaterialRegistry.RegisterAssetCopy(objMaterial,TEST_MATERIAL_3,"Default_Obj_Material");
@@ -198,6 +199,11 @@ void Wonder::RegisterDefaultMaterials()
 		fullscreenCopyMaterial.SetMaterialType(MaterialType::Fullscreen);
 	
 		fullscreenCopyMaterial.Build();
+		fullscreenCopyMaterial.AdjustMaterialPushConstantsToReflection();
+		fullscreenCopyMaterial.SetPushConstantProperty(
+			PushConstantProperty("baseTextureIndex",ShaderReflection::PushConstantType::RenderImageIndex,
+				SceneRenderer::SceneRenderImageType::IntermediateTarget));
+		
 		
 		localMaterialRegistry.RegisterAssetCopy(fullscreenCopyMaterial,FULLSCREEN_COPY_SWAPCHAIN,"Fullscreen_Copy_Swapchain_Material");
 	}
@@ -211,6 +217,10 @@ void Wonder::RegisterDefaultMaterials()
 		fullscreenCopyMaterial.SetMaterialType(MaterialType::Fullscreen);
 	
 		fullscreenCopyMaterial.Build();
+		fullscreenCopyMaterial.AdjustMaterialPushConstantsToReflection();
+		fullscreenCopyMaterial.SetPushConstantProperty(
+			PushConstantProperty("baseTextureIndex",ShaderReflection::PushConstantType::RenderImageIndex,
+				SceneRenderer::SceneRenderImageType::IntermediateTarget));
 		
 		localMaterialRegistry.RegisterAssetCopy(fullscreenCopyMaterial,FULLSCREEN_COPY_OFFSCREEN,"Fullscreen_Copy_Offscreen_Material");
 	}
@@ -224,6 +234,10 @@ void Wonder::RegisterDefaultMaterials()
 		selectionMaterial.SetMaterialType(MaterialType::Fullscreen);
 	
 		selectionMaterial.Build();
+		selectionMaterial.AdjustMaterialPushConstantsToReflection();
+		selectionMaterial.SetPushConstantProperty(
+			PushConstantProperty("imageIndex",ShaderReflection::PushConstantType::RenderImageIndex,
+				SceneRenderer::SceneRenderImageType::IdImage));
 		
 		localMaterialRegistry.RegisterAssetCopy(selectionMaterial,SELECTION_FULLSCREEN_MATERIAL,"Fullscreen_Selection_Material");
 	}

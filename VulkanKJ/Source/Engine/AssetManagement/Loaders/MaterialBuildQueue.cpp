@@ -25,7 +25,7 @@ namespace MaterialBuildQueue
         {
             auto& material = materials.at(materialId);
             material.Build();
-            material.AdjustPushConstantsToReflection();
+            material.AdjustMaterialPushConstantsToReflection();
         }
         localQueuedMaterials.clear();
     }

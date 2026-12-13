@@ -18,6 +18,7 @@ namespace Vulkan
 
 	Goose::MappedVector<Tga::StringId,Filepath>& GetAllVertexNamesAndPaths();
 	Goose::MappedVector<Tga::StringId,Filepath>& GetAllFragmentNamesAndPaths();
+	Goose::MappedVector<Tga::StringId,Filepath>& GetAllComputeNamesAndPaths();
 
 	vk::PipelineShaderStageCreateInfo GetShaderInfo(const std::string& aFilename, vk::Device aDevice, vk::ShaderStageFlagBits aStage);
 
