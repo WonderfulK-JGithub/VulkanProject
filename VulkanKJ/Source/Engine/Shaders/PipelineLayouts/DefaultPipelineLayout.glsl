@@ -37,12 +37,12 @@ layout(std430,set = 3, binding = 1) readonly buffer pointLightBuffer
 
 // Clustered rendering
 
-layout(std430,set = 3, binding = 2) buffer lightGridBuffer
+layout(std430,set = 3, binding = 2) readonly buffer lightGridBuffer
 {
     LightGridCell cells[];
 } lightGridData;
 
-layout(std430,set = 3, binding = 3) buffer pointLightIndexBuffer
+layout(std430,set = 3, binding = 3) readonly buffer pointLightIndexBuffer
 {
     uint indices[];
 } PointLightIndexData;

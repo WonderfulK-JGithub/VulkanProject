@@ -8,7 +8,7 @@ namespace Wonder
     class EditorViewport
     {
     public:
-        void ResizeCheck();
+        bool ResizeCheck();
         void RenderViewport(SceneRenderer::SceneObjectInfo& aSceneObjectInfo);
     
         void Destroy();

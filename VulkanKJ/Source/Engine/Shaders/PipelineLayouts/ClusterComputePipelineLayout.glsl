@@ -2,6 +2,8 @@
 
 #include "DescriptorSetTypes/LightDescriptorSet.glsl"
 
+layout (local_size_x = 4, local_size_y = 3, local_size_z = 6) in;
+
 layout(set = 0,binding = 0) uniform lightUBO
 {
     LightUBOData lightData;
@@ -24,12 +26,8 @@ layout(std430,set = 0, binding = 3) buffer pointLightIndexBuffer
 
 struct ClusterCell
 {
-    float minX;
-    float maxX;
-    float minY;
-    float maxY;
-    float minZ;
-    float maxZ;
+    vec4 min;
+    vec4 max;
 };
 
 layout(std430,set = 1, binding = 0) buffer clusterCellBuffer

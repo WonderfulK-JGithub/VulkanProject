@@ -1,0 +1,57 @@
+#version 460
+
+#extension GL_EXT_nonuniform_qualifier : require 
+#extension GL_GOOGLE_include_directive : require
+// Source: https://github.com/DaveH355/clustered-shading
+
+#include "../PipelineLayouts/ClusterComputePipelineLayout.glsl"
+
+bool sphereAABBIntersection(vec3 center, float radius, vec3 aabbMin, vec3 aabbMax)
+{
+    // closest point on the AABB to the sphere center
+    vec3 closestPoint = clamp(center, aabbMin, aabbMax);
+    // squared distance between the sphere center and closest point
+    float distanceSquared = dot(closestPoint - center, closestPoint - center);
+    return distanceSquared <= radius * radius;
+}
+
+// this just unpacks data for sphereAABBIntersection
+bool testSphereAABB(uint i, ClusterCell cluster)
+{
+    vec4 center = cameraData.view * vec4(PointLightData.instances[i].pointLightPosition,1.f);
+    float radius = PointLightData.instances[i].pointLightRange;
+
+    return sphereAABBIntersection(center.xyz, radius, cluster.min.xyz, cluster.max.xyz);
+}
+
+void main()
+{
+    uint totalPointLightCount = lightData.numPointLights;
+    uint clusterIndex = gl_GlobalInvocationID.x + (gl_GlobalInvocationID.y * lightData.numClustersX) +
+    (gl_GlobalInvocationID.z * lightData.numClustersX * lightData.numClustersY);
+    ClusterCell cluster = ClusterCellData.clusterCells[clusterIndex];
+    
+    uint lightCount = 0;
+    uint lightOffset = clusterIndex * MAX_LIGHTS_PER_CLUSTER;
+
+    for (uint i = 0; i < totalPointLightCount; ++i)
+    {
+        if (testSphereAABB(i, cluster))
+        {
+            PointLightIndexData.indices[lightCount + lightOffset] = i;
+            lightCount++;
+            
+            if(lightCount >= MAX_LIGHTS_PER_CLUSTER)
+            {
+                break;
+            }
+        }
+    }
+
+    LightGridCell lightCell;
+    lightCell.offset = lightOffset;
+    lightCell.size = lightCount;
+    
+    lightGridData.cells[clusterIndex] = lightCell;
+}
+

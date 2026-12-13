@@ -94,7 +94,11 @@ void Wonder::PrefabDocument::Update([[maybe_unused]] float aDeltaTime)
 	SetPanelInfo(myPanelInfos[static_cast<uint32_t>(PanelNames::Viewport)]);
 	myGizmo.DisplaySettingsEdit();
         
-	myEditorViewport.ResizeCheck();
+	if (myEditorViewport.ResizeCheck())
+	{
+		mySceneObjectInfo.needsClusterGeneration.clear();
+		mySceneObjectInfo.needsClusterGeneration.resize(Engine::GetInstance().GetSwapchainFrames().size(),true);
+	}
 	myCameraController.SetProjection(myEditorViewport.GetViewportSize().x,myEditorViewport.GetViewportSize().y);
 	PrepareRenderInfo();
 	myEditorViewport.RenderViewport(mySceneObjectInfo);

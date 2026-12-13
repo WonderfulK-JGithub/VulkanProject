@@ -44,6 +44,7 @@ namespace SceneRenderer
         std::vector<Vulkan::PointLightInstance> pointLights;
         
         Vulkan::CameraData cameraData;
+        std::vector<bool> needsClusterGeneration;
         
         LightSettings lightSettings;
         
@@ -83,7 +84,7 @@ namespace SceneRenderer
         void RenderCubemap(vk::CommandBuffer aCommandBuffer,SceneImageInfo& aImageInfo,const SceneObjectInfo& aObjectInfo);
         void RenderPrePass(vk::CommandBuffer aCommandBuffer,SceneImageInfo& aImageInfo,const SceneObjectInfo& aObjectInfo);
         void RenderForward(vk::CommandBuffer aCommandBuffer,SceneImageInfo& aImageInfo,const SceneObjectInfo& aObjectInfo);
-        void GenerateCluster(vk::CommandBuffer aCommandBuffer,SceneImageInfo& aImageInfo,const SceneObjectInfo& aObjectInfo);
+        void GenerateCluster(vk::CommandBuffer aCommandBuffer,SceneImageInfo& aImageInfo,SceneObjectInfo& aObjectInfo);
         void RenderId(vk::CommandBuffer aCommandBuffer,SceneImageInfo& aImageInfo,const SceneObjectInfo& aObjectInfo);
         void RenderSelection(vk::CommandBuffer aCommandBuffer,SceneImageInfo& aImageInfo,const SceneObjectInfo& aObjectInfo);
         void CopyToFinalImage(vk::CommandBuffer aCommandBuffer,SceneImageInfo& aImageInfo,const SceneObjectInfo& aObjectInfo);

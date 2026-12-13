@@ -35,6 +35,8 @@ void Vulkan::VulkanBuffer::Init(const size_t aSize, const vk::BufferUsageFlagBit
         info.range = aSize;
         myDescriptorBufferInfos.push_back(info);
     }
+    
+    myAccessFlags.resize(engine.GetSwapchainFrames().size(),vk::AccessFlagBits::eNoneKHR);
 }
 
 void Vulkan::VulkanBuffer::Destroy()
@@ -66,6 +68,25 @@ const Vulkan::Buffer& Vulkan::VulkanBuffer::GetBuffer() const
 vk::DescriptorBufferInfo Vulkan::VulkanBuffer::GetDescriptorBufferInfo() const
 {
     return myDescriptorBufferInfos[Engine::GetInstance().GetCurrentSwapchainIndex()];
+}
+
+void Vulkan::VulkanBuffer::TransitionBuffer(vk::CommandBuffer aCommandBuffer,vk::AccessFlags aDstAccessFlags)
+{
+    uint32_t swapchainIndex = Engine::GetInstance().GetCurrentSwapchainIndex();
+    
+    vk::BufferMemoryBarrier bufferBarrier{};
+    bufferBarrier.buffer = myBuffers[swapchainIndex].buffer;
+    bufferBarrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+    bufferBarrier.dstAccessMask = aDstAccessFlags;
+    bufferBarrier.srcAccessMask = myAccessFlags[swapchainIndex];
+    bufferBarrier.offset = 0;
+    bufferBarrier.size = VK_WHOLE_SIZE;
+    
+    vk::PipelineStageFlags stageFlags = vk::PipelineStageFlagBits::eFragmentShader | vk::PipelineStageFlagBits::eComputeShader;
+    
+    aCommandBuffer.pipelineBarrier(stageFlags,stageFlags,{},0,nullptr,1,&bufferBarrier,0,nullptr);
+    
+    myAccessFlags[swapchainIndex] = aDstAccessFlags;
 }
 
 const std::vector<vk::DescriptorBufferInfo>& Vulkan::VulkanBuffer::GetAllDescriptorBufferInfos() const

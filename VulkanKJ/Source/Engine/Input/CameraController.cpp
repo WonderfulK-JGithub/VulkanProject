@@ -52,7 +52,7 @@ void CameraController::Update(const bool aHovered)
         }
         if (KeyboardInput::IsKeyDown(KeyboardInput::Keycode::Control))
         {
-            speed /= speedMultiplier;
+            speed /= speedMultiplier * 3.f;
         }
         
         Wonder::CopyMatrixRotation(myTransform,glm::yawPitchRoll(myRotation.y,myRotation.x,myRotation.z));

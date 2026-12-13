@@ -6,12 +6,10 @@
 
 #include "../PipelineLayouts/ClusterComputePipelineLayout.glsl"
 
-layout (local_size_x = 1, local_size_y = 1, local_size_z = 1) in;
-
 vec3 lineIntersectionWithZPlane(vec3 startPoint, vec3 endPoint, float zDistance)
 {
     vec3 direction = endPoint - startPoint;
-    vec3 normal = vec3(0.0, 0.0, -1.0); // plane normal
+    vec3 normal = vec3(0.0, 0.0, 1.0); // plane normal
 
     // skip check if the line is parallel to the plane.
 
@@ -21,8 +19,7 @@ vec3 lineIntersectionWithZPlane(vec3 startPoint, vec3 endPoint, float zDistance)
 vec3 screenToView(vec2 screenCoord)
 {
     // normalize screenCoord to [-1, 1] and
-    // set the NDC depth of the coordinate to be on the near plane. This is -1 by
-    // default in OpenGL
+    // set the NDC depth of the coordinate to be on the near plane.
     vec4 ndc = vec4(screenCoord / cameraData.resolution * 2.0 - 1.0, 0.0, 1.0);
 
     vec4 viewCoord = cameraData.inverseProjection * ndc;
@@ -38,7 +35,7 @@ void main()
 
     // tile in screen-space
     vec2 minTile_screenspace = gl_GlobalInvocationID.xy * tileSize;
-    vec2 maxTile_screenspace = (gl_GlobalInvocationID.xy + 1) * tileSize;
+    vec2 maxTile_screenspace = (gl_GlobalInvocationID.xy + vec2(1,1)) * tileSize;
 
     // convert tile to view space sitting on the near plane
     vec3 minTile = screenToView(minTile_screenspace);
@@ -60,13 +57,10 @@ void main()
     vec3 maxPointFar =
     lineIntersectionWithZPlane(vec3(0, 0, 0), maxTile, planeFar);
 
-    vec3 finalMin = min(minPointNear, minPointFar);
-    vec3 finalMax = max(maxPointNear, maxPointFar);
-    ClusterCellData.clusterCells[clusterIndex].minX = finalMin.x;
-    ClusterCellData.clusterCells[clusterIndex].maxX = finalMax.x;
-    ClusterCellData.clusterCells[clusterIndex].minY = finalMin.y;
-    ClusterCellData.clusterCells[clusterIndex].maxY = finalMax.y;
-    ClusterCellData.clusterCells[clusterIndex].minZ = finalMin.z;
-    ClusterCellData.clusterCells[clusterIndex].maxZ = finalMax.z;
+    vec3 finalMin = min(min(minPointNear, minPointFar),min(maxPointNear, maxPointFar));
+    vec3 finalMax = max(max(minPointNear, minPointFar),max(maxPointNear, maxPointFar));
+    
+    ClusterCellData.clusterCells[clusterIndex].min.xyz = finalMin.xyz;
+    ClusterCellData.clusterCells[clusterIndex].max.xyz = finalMax.xyz;
 }
 

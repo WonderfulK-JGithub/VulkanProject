@@ -20,4 +20,7 @@ void main() {
 	fragNormal = normalize((InstanceData.instances[gl_InstanceIndex].transform * vec4(vertexNormal, 0.0)).xyz);
 	fragPosition = worldPosition.xyz;
 	instanceIndex = gl_InstanceIndex;
+
+	vec4 viewPosition = cameraData.view * worldPosition;
+	fragViewDepth = viewPosition.z;
 }

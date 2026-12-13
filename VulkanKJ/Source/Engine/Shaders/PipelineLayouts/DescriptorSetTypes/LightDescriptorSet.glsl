@@ -1,6 +1,8 @@
 #ifndef LIGHT_DESCRIPTOR_TYPE_GLSL
 #define LIGHT_DESCRIPTOR_TYPE_GLSL
 
+#define MAX_LIGHTS_PER_CLUSTER 16
+
 struct LightUBOData
 {
     vec4 directionalLightVector;

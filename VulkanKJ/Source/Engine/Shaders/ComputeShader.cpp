@@ -1,15 +1,47 @@
 ﻿#include "ComputeShader.h"
 
 #include "Engine.h"
+#include "Util/PostMaster/PostMaster.h"
+
+Vulkan::ComputeShader::ComputeShader()
+{
+    PostMaster::Subscribe<Wonder::ShaderCompileEvent>({&ComputeShader::OnShaderRecompiled,this});
+}
+
+Vulkan::ComputeShader::~ComputeShader()
+{
+    PostMaster::UnSubscribe<Wonder::ShaderCompileEvent>({&ComputeShader::OnShaderRecompiled,this});
+}
+
+void Vulkan::ComputeShader::OnShaderRecompiled(const Wonder::ShaderCompileEvent aEvent)
+{
+    if (aEvent.shaderName == myShaderName)
+    {
+        LOG_DEBUG("Rebuilding compute shader %s", myShaderName.GetString());
+        
+        Engine::GetInstance().WaitForIdle();
+        
+        vk::Device logicalDevice = Engine::GetInstance().GetLogicalDevice(); 
+        logicalDevice.destroyPipeline(myPipeline);
+        
+        Vulkan::ComputePipelineInBundle specification{};
+        specification.device = logicalDevice;
+        specification.computeShaderFilePath = myShaderName.GetString();
+        specification.layout = GetPipelineLayout(myPipelineLayoutType);
+    
+        myPipeline = Vulkan::MakeComputePipeline(specification);
+    }
+}
 
 void Vulkan::ComputeShader::Initialize(const Tga::StringId aShader, const PipelineLayoutType aPipelineType)
 {
     myShaderName = aShader;
+    myPipelineLayoutType = aPipelineType;
     
     Vulkan::ComputePipelineInBundle specification{};
     specification.device = Engine::GetInstance().GetLogicalDevice();
     specification.computeShaderFilePath = myShaderName.GetString();
-    specification.layout = GetPipelineLayout(aPipelineType);
+    specification.layout = GetPipelineLayout(myPipelineLayoutType);
     
     myPipeline = Vulkan::MakeComputePipeline(specification);
 }

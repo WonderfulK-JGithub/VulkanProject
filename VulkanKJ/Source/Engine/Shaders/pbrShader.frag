@@ -38,13 +38,22 @@ void main() {
 	lightData.directionalLightVector.xyz,toEye);
 	
 	vec3 pointLightColor = vec3(0.f);
+
+	uint zTile = uint((log(abs(fragViewDepth) / cameraData.nearZ) * lightData.numClustersZ) / log(cameraData.farZ / cameraData.nearZ));
+	vec2 tileSize = cameraData.resolution / vec2(lightData.numClustersX,lightData.numClustersY);
+	uvec3 tile = uvec3(gl_FragCoord.xy / tileSize, zTile);
+	tile.y = lightData.numClustersY - 1 - tile.y;
+	uint tileIndex = tile.x + (tile.y * lightData.numClustersX) + (tile.z * lightData.numClustersX * lightData.numClustersY);
 	
-	for(int i = 0; i < lightData.numPointLights; i++)
+	LightGridCell lightCell = lightGridData.cells[tileIndex];
+
+	for(int i = 0; i < lightCell.size; i++)
 	{
+		PointLightInstance pointLight = PointLightData.instances[PointLightIndexData.indices[lightCell.offset + i]];
 		pointLightColor += EvaluatePointLight(diffuseColor,specularColor,fragNormal,roughness,
-				PointLightData.instances[i].pointLightColor * PointLightData.instances[i].pointLightIntensity,
-				PointLightData.instances[i].pointLightRange,PointLightData.instances[i].pointLightPosition,
-		toEye,fragPosition);
+				pointLight.pointLightColor * pointLight.pointLightIntensity,
+				pointLight.pointLightRange,pointLight.pointLightPosition,
+				toEye,fragPosition);
 	}
 	
 	outColor.rgb = directionalLightColor + pointLightColor;

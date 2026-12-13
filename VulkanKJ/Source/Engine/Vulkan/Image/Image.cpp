@@ -71,7 +71,7 @@ void Vulkan::TransitionImageLayout(const vk::CommandBuffer aCommandBuffer, const
 	access.levelCount = 1;
 	access.baseArrayLayer = 0;
 	access.layerCount = aArrayCount;
-
+	
 	vk::ImageMemoryBarrier barrier{};
 	barrier.oldLayout = aOldLayout;
 	barrier.newLayout = aNewLayout;

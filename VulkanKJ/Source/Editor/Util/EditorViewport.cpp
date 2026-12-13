@@ -3,13 +3,15 @@
 #include <Engine.h>
 #include <Vulkan/SingleTimeCommands.h>
 
-void Wonder::EditorViewport::ResizeCheck()
+bool Wonder::EditorViewport::ResizeCheck()
 {
     ImVec2 imageSize = ImGui::GetContentRegionAvail();
     if (imageSize != myViewportSize)
     {
         ResizeViewport(static_cast<uint32_t>(imageSize.x),static_cast<uint32_t>(imageSize.y));
+        return true;
     }
+    return false;
 }
 
 void Wonder::EditorViewport::RenderViewport(SceneRenderer::SceneObjectInfo& aSceneObjectInfo)

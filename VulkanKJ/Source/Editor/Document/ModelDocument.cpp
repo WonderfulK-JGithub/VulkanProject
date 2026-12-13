@@ -47,7 +47,11 @@ void Wonder::ModelDocument::Update([[maybe_unused]] float aDeltaTime)
     ImGui::Begin(myPanelNames[static_cast<uint32_t>(PanelNames::Image)].c_str(),nullptr,myWindowFlags);
     SetPanelInfo(myPanelInfos[static_cast<uint32_t>(PanelNames::Image)]);
         
-    myEditorViewport.ResizeCheck();
+    if (myEditorViewport.ResizeCheck())
+    {
+        mySceneObjectInfo.needsClusterGeneration.clear();
+        mySceneObjectInfo.needsClusterGeneration.resize(Engine::GetInstance().GetSwapchainFrames().size(),true);
+    }
     myCameraController.SetProjection(myEditorViewport.GetViewportSize().x,myEditorViewport.GetViewportSize().y);
     PrepareRenderInfo();
     myEditorViewport.RenderViewport(mySceneObjectInfo);

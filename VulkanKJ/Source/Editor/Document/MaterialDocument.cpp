@@ -282,7 +282,11 @@ void Wonder::MaterialDocument::DisplayProperties()
 
 void Wonder::MaterialDocument::RenderMaterial()
 {
-    myEditorViewport.ResizeCheck();
+    if (myEditorViewport.ResizeCheck())
+    {
+        mySceneObjectInfo.needsClusterGeneration.clear();
+        mySceneObjectInfo.needsClusterGeneration.resize(Engine::GetInstance().GetSwapchainFrames().size(),true);
+    }
     myCameraController.SetProjection(myEditorViewport.GetViewportSize().x,myEditorViewport.GetViewportSize().y);
     
     myCameraController.SetSceneCameraInfo(mySceneObjectInfo);

@@ -16,6 +16,8 @@ namespace Vulkan
         const Buffer& GetBuffer() const;
         vk::DescriptorBufferInfo GetDescriptorBufferInfo() const;
         
+        void TransitionBuffer(vk::CommandBuffer aCommandBuffer,vk::AccessFlags aDstAccessFlags);
+        
         const std::vector<vk::DescriptorBufferInfo>& GetAllDescriptorBufferInfos() const;
     private:
         
@@ -25,6 +27,6 @@ namespace Vulkan
         std::vector<Vulkan::Buffer> myBuffers;
         std::vector<void*> myWriteLocations;
         std::vector<vk::DescriptorBufferInfo> myDescriptorBufferInfos;
-        
+        std::vector<vk::AccessFlags> myAccessFlags;
     };
 }

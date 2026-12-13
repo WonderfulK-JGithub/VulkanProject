@@ -1,5 +1,6 @@
 ﻿#pragma once
 #include "Util/StringRegistry.h"
+#include "Util/PostMaster/EventTypes.h"
 #include "Vulkan/VkInit/PipelineLayout.h"
 
 namespace Vulkan
@@ -7,13 +8,19 @@ namespace Vulkan
     class ComputeShader
     {
     public:
+        ComputeShader();
+        ~ComputeShader();
+        
         void Initialize(Tga::StringId aShader,PipelineLayoutType aPipelineType);
         void Bind(vk::CommandBuffer aCommandBuffer) const;
+        
+        void OnShaderRecompiled(Wonder::ShaderCompileEvent aEvent);
         
         void Destroy();
     private:
         vk::Pipeline myPipeline;
         Tga::StringId myShaderName;
+        PipelineLayoutType myPipelineLayoutType;
     };
 }
 

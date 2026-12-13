@@ -13,6 +13,8 @@
 #include "Shaders/ShaderCompilation.h"
 #include "Shaders/Shaders.h"
 #include "Util/Logging/Logging.h"
+#include "Util/PostMaster/EventTypes.h"
+#include "Util/PostMaster/PostMaster.h"
 
 namespace Wonder::FileWatcher
 {
@@ -26,7 +28,7 @@ namespace Wonder::FileWatcher
     
     static std::unordered_map<Filepath,long long> localCurrentTimeStamps;
     static std::vector<Filepath> localShadersToRecompile;
-    static std::unordered_set<Filepath> localShaderExtensions{".vert", ".frag"};
+    static std::unordered_set<Filepath> localShaderExtensions{".vert", ".frag",".comp"};
     
     static long long localLatestUncompiledShaderTimeStamp{};
     static bool localAllShadersNeedRecompile{};
@@ -175,6 +177,8 @@ namespace Wonder::FileWatcher
                         MaterialBuildQueue::AddMaterialToQueue(materials.dataKeys()[i]);
                     }
                 }
+                
+                PostMaster::PublishInstant<ShaderCompileEvent>(ShaderCompileEvent{.shaderName = shaderId});
             }
         }
         

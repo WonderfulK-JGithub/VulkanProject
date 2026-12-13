@@ -12,6 +12,7 @@ namespace Vulkan
     static std::unordered_map<Filepath,vk::ShaderStageFlagBits> localExtensionToShaderStage{
         {".vert",vk::ShaderStageFlagBits::eVertex},
         {".frag",vk::ShaderStageFlagBits::eFragment},
+        {".comp",vk::ShaderStageFlagBits::eCompute},
     };
     
     class GLSLIncluder : public shaderc::CompileOptions::IncluderInterface

@@ -69,7 +69,7 @@ vk::ShaderModule Vulkan::Internal::CreateShaderModule(const Filepath& aFilepath,
 vk::PipelineShaderStageCreateInfo MakeShaderInfo(const vk::ShaderModule& aShaderModule, const vk::ShaderStageFlagBits& aStage)
 {
     vk::PipelineShaderStageCreateInfo shaderInfo{};
-    shaderInfo.flags == vk::PipelineShaderStageCreateFlags();
+    shaderInfo.flags = vk::PipelineShaderStageCreateFlags();
     shaderInfo.stage = aStage;
     shaderInfo.module = aShaderModule;
     shaderInfo.pName = "main";
