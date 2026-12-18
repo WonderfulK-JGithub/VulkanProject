@@ -54,6 +54,10 @@ namespace Wonder
         void RecreatePrefab() const;
         void PrepareRenderInfo();
         
+        bool SelectionContainsHeadObject() const;
+        
+        void DuplicateSelectedObjects();
+        
         SceneRenderer::SceneObjectInfo mySceneObjectInfo;
         EditorViewport myEditorViewport;
         
@@ -67,7 +71,7 @@ namespace Wonder
         
         std::vector<ComponentData> myDisplayedComponents;
         
-        ObjectSelection mySelection;
+        ObjectSelection myObjectSelection;
         PrefabId myId;
         
         bool myAnyHierarchyObjectHovered{};

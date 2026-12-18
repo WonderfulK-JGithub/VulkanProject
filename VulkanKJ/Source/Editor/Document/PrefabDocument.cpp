@@ -76,12 +76,12 @@ void Wonder::PrefabDocument::Update([[maybe_unused]] float aDeltaTime)
 		
 		if (myClearSelectionOnClick)
 		{
-			mySelection.ClearSelection();
+			myObjectSelection.ClearSelection();
 		}
 		
 		if (clickedEntity.IsValid())
 		{
-			mySelection.AddToSelection({myPrefabHeadEntityId,clickedEntity.GetPrefabObjectId()});
+			myObjectSelection.AddToSelection({myPrefabHeadEntityId,clickedEntity.GetPrefabObjectId()});
 		}
 		
 		myPickedObjectThisFrame = true;
@@ -145,7 +145,12 @@ void Wonder::PrefabDocument::Update([[maybe_unused]] float aDeltaTime)
 	
 	if (KeyboardInput::IsKeyPressed(KeyboardInput::Keycode::F))
 	{
-		myCameraController.SetFocusPoint(mySelection.GetCenterPosition());
+		myCameraController.SetFocusPoint(myObjectSelection.GetCenterPosition());
+	}
+	
+	if (KeyboardInput::IsKeyDown(KeyboardInput::Keycode::Control) && KeyboardInput::IsKeyPressed(KeyboardInput::Keycode::D))
+	{
+		DuplicateSelectedObjects();
 	}
 	
 	if (KeyboardInput::IsKeyPressed(KeyboardInput::Keycode::Delete))
@@ -153,7 +158,7 @@ void Wonder::PrefabDocument::Update([[maybe_unused]] float aDeltaTime)
 		auto& prefabObjects = myEditPrefab.AccessPrefabObjects();
 		auto& parentMap = myEditPrefab.AccessParentToChildrenMap();
 		
-		auto& topSelection = mySelection.GetTopObjects();
+		auto& topSelection = myObjectSelection.GetTopObjects();
 		
 		if (topSelection.contains({.headEntityId = myPrefabHeadEntityId,.prefabObjectId = myEditPrefab.GetHeadObjectId()}) == false)
 		{
@@ -169,7 +174,7 @@ void Wonder::PrefabDocument::Update([[maybe_unused]] float aDeltaTime)
 				
 				if (it != parentMap.end())
 				{
-					childrenToDelete = it->second;
+					childrenToDelete.insert(childrenToDelete.end(),it->second.begin(),it->second.end());
 					parentMap.erase(toDelete);
 					prefabObjects.erase(topSelection[i].prefabObjectId);
 				}
@@ -197,7 +202,7 @@ void Wonder::PrefabDocument::Update([[maybe_unused]] float aDeltaTime)
 				prefabObjects.erase(toDelete);
 			}
 			
-			mySelection.ClearSelection();
+			myObjectSelection.ClearSelection();
 			
 			MakeUpdateCommand();
 		}
@@ -291,7 +296,7 @@ void Wonder::PrefabDocument::DisplayHierarchy()
 	if (ImGui::IsMouseClicked(ImGuiMouseButton_Left) && myAnyHierarchyObjectHovered == false && myClearSelectionOnClick &&
 		(myPanelInfos[static_cast<int>(PanelNames::Hierarchy)] & PanelFlag_Hovered))
 	{
-		mySelection.ClearSelection();
+		myObjectSelection.ClearSelection();
 	}
 }
 
@@ -306,7 +311,7 @@ void Wonder::PrefabDocument::DisplayHierarchyObject(PrefabObjectId aPrefabObject
 	
 	int treeNodeFlags = ImGuiTreeNodeFlags_OpenOnDoubleClick | ImGuiTreeNodeFlags_OpenOnArrow | ImGuiTreeNodeFlags_SpanAvailWidth;
 	
-	if (mySelection.Contains(reference))
+	if (myObjectSelection.Contains(reference))
 	{
 		treeNodeFlags |= ImGuiTreeNodeFlags_Selected;
 	}
@@ -316,7 +321,7 @@ void Wonder::PrefabDocument::DisplayHierarchyObject(PrefabObjectId aPrefabObject
 		treeNodeFlags |= ImGuiTreeNodeFlags_Leaf;
 	}
 	
-	ImGuiUtil::IdScope idScope{&prefabObject};
+	ImGuiUtil::IdScope idScope{prefabObject.objectId};
 	
 	char stringBuffer[256];
 	
@@ -344,9 +349,9 @@ void Wonder::PrefabDocument::DisplayHierarchyObject(PrefabObjectId aPrefabObject
 	{
 		if (myClearSelectionOnClick)
 		{
-			mySelection.ClearSelection();
+			myObjectSelection.ClearSelection();
 		}
-		mySelection.AddToSelection(reference);
+		myObjectSelection.AddToSelection(reference);
 		LOG_DEBUG("%ull selected",reference.prefabObjectId.id);
 	}
 	
@@ -444,12 +449,12 @@ void Wonder::PrefabDocument::HierarchyDropTarget(PrefabObjectId aPrefabObjectId)
 
 void Wonder::PrefabDocument::DisplayNameEdit()
 {
-	if (mySelection.IsEmpty())
+	if (myObjectSelection.IsEmpty())
 	{
 		return;
 	}
 	
-	auto& selectionList = mySelection.GetSelection();
+	auto& selectionList = myObjectSelection.GetSelection();
 	if (selectionList.size() > 1)
 	{
 		ImGuiUtil::ThickSeparator(3.f);
@@ -471,12 +476,12 @@ void Wonder::PrefabDocument::DisplayNameEdit()
 
 void Wonder::PrefabDocument::DisplayTRSEdit()
 {
-	if (mySelection.IsEmpty())
+	if (myObjectSelection.IsEmpty())
 	{
 		return;
 	}
 	
-	auto& selectionList = mySelection.GetSelection();
+	auto& selectionList = myObjectSelection.GetSelection();
 	PrefabObjectData& firstSelectedPrefabObject = myEditPrefab.AccessPrefabObjects().at(selectionList[0].prefabObjectId);
 	
 	auto& trs = firstSelectedPrefabObject.localTransform;
@@ -568,12 +573,12 @@ void Wonder::PrefabDocument::DisplayTRSEdit()
 
 void Wonder::PrefabDocument::DisplayComponents()
 {
-	if (mySelection.IsEmpty())
+	if (myObjectSelection.IsEmpty())
 	{
 		return;
 	}
 	
-	auto& selectionList = mySelection.GetSelection();
+	auto& selectionList = myObjectSelection.GetSelection();
 	auto& prefabObjects = myEditPrefab.AccessPrefabObjects();
 	
 	auto& overridesMap = myEditPrefab.AccessOverrides();
@@ -622,7 +627,7 @@ void Wonder::PrefabDocument::DisplayComponents()
 			
 			if (componentFound == false)
 			{
-				myDisplayedComponents.erase(myDisplayedComponents.begin() + selectionIndex);
+				myDisplayedComponents.erase(myDisplayedComponents.begin() + componentIndex);
 				componentIndex--;
 			}
 		}
@@ -806,7 +811,7 @@ void Wonder::PrefabDocument::DisplayComponents()
 
 void Wonder::PrefabDocument::DisplayAddComponent()
 {
-	auto& selectionList = mySelection.GetSelection();
+	auto& selectionList = myObjectSelection.GetSelection();
 	auto& prefabObjects = myEditPrefab.AccessPrefabObjects();
 	
 	bool hasSelectedNonAdopted = false;
@@ -934,14 +939,14 @@ void Wonder::PrefabDocument::DisplayAddComponent()
 
 void Wonder::PrefabDocument::DisplayGizmoEdit()
 {
-	if (mySelection.IsEmpty() || myPickedObjectThisFrame)
+	if (myObjectSelection.IsEmpty() || myPickedObjectThisFrame)
 	{
 		return;
 	}
 	
 	glm::mat4x4 gizmoTransform = glm::identity<glm::mat4x4>();
 	
-	const Goose::TransformComponent& frontTransform = *ECS::GetEntityFromReference(mySelection.GetSelection()[0]).GetTransform();
+	const Goose::TransformComponent& frontTransform = *ECS::GetEntityFromReference(myObjectSelection.GetSelection()[0]).GetTransform();
 	
 	if (myGizmo.AccessCurrentOperation() == ImGuizmo::OPERATION::SCALE)
 	{
@@ -963,7 +968,7 @@ void Wonder::PrefabDocument::DisplayGizmoEdit()
 		gizmoTransform = frontTransform;
 	}
 	
-	glm::vec3 centerPos = mySelection.GetCenterPosition();
+	glm::vec3 centerPos = myObjectSelection.GetCenterPosition();
 	
 	if (myGizmo.AccessCurrentMode() == ImGuizmo::MODE::LOCAL)
 	{
@@ -974,19 +979,22 @@ void Wonder::PrefabDocument::DisplayGizmoEdit()
 	
 	glm::mat4x4 output;
 	
-	auto& topSelection = mySelection.GetTopObjects();
+	auto& topSelection = myObjectSelection.GetTopObjects();
 	auto& prefabObjects = myEditPrefab.AccessPrefabObjects();
 	
 	if (myGizmo.DrawAndApply(myCameraController.GetCameraData(),gizmoTransform,output,ToGlm(myEditorViewport.GetViewportPosition()),
 		ToGlm(myEditorViewport.GetViewportSize())))
 	{
-		myGizmo.StartIfNotStarted();
+		if (myGizmo.StartIfNotStarted() && KeyboardInput::IsKeyDown(KeyboardInput::Keycode::Alt))
+		{
+			DuplicateSelectedObjects();
+		}
 
 		for (uint32_t i = 0; i < topSelection.size(); ++i)
 		{
 			auto& selection = topSelection[i];
 			PrefabObjectData& prefabObject = prefabObjects.at(selection.prefabObjectId);
-			ECS::Entity selectedEntity = ECS::GetEntityFromReference(mySelection.GetSelection()[i]);
+			ECS::Entity selectedEntity = ECS::GetEntityFromReference(myObjectSelection.GetSelection()[i]);
 			glm::mat4x4 objectTransform = *selectedEntity.GetTransform();
 
 			if (myGizmo.AccessCurrentOperation() == ImGuizmo::SCALE)
@@ -1039,5 +1047,96 @@ void Wonder::PrefabDocument::PrepareRenderInfo()
 	mySceneObjectInfo.instances.ClearInstances();
 	mySceneObjectInfo.pointLights.clear();
 
-	AddECSObjectInfo(mySceneObjectInfo,mySelection);
+	AddECSObjectInfo(mySceneObjectInfo,myObjectSelection);
+}
+
+bool Wonder::PrefabDocument::SelectionContainsHeadObject() const
+{
+	return myObjectSelection.GetTopObjects().contains({.headEntityId = myPrefabHeadEntityId,.prefabObjectId = myEditPrefab.GetHeadObjectId()});
+}
+
+void Wonder::PrefabDocument::DuplicateSelectedObjects()
+{
+	auto& topSelection = myObjectSelection.GetTopObjects();
+	
+	if (topSelection.empty() || SelectionContainsHeadObject())
+	{
+		return;
+	}
+	
+	auto& prefabObjects = myEditPrefab.AccessPrefabObjects();
+	auto& parentMap = myEditPrefab.AccessParentToChildrenMap();
+
+	std::vector<PrefabObjectId> objectsToDuplicate;
+	
+	std::vector<PrefabObjectId> childrenToAddToDuplicationList;
+	for (uint32_t i = 0; i < topSelection.size(); ++i)
+	{
+		PrefabObjectId toDuplicate = topSelection[i].prefabObjectId;
+				
+		auto it = parentMap.find(toDuplicate);
+				
+		if (it != parentMap.end())
+		{
+			childrenToAddToDuplicationList.insert(childrenToAddToDuplicationList.end(),it->second.begin(),it->second.end());
+		}
+		objectsToDuplicate.push_back(toDuplicate);
+	}
+
+	while (childrenToAddToDuplicationList.empty() == false)
+	{
+		PrefabObjectId toDuplicate = childrenToAddToDuplicationList.back();
+		childrenToAddToDuplicationList.pop_back();
+				
+		auto it = parentMap.find(toDuplicate);
+				
+		if (it != parentMap.end())
+		{
+			childrenToAddToDuplicationList.insert(childrenToAddToDuplicationList.end(),it->second.begin(),it->second.end());
+		}
+				
+		objectsToDuplicate.push_back(toDuplicate);
+	}
+	
+	std::unordered_map<PrefabObjectId, PrefabObjectId> oldToNewId;
+
+	for (auto& toDuplicate : objectsToDuplicate)
+	{
+		oldToNewId.insert({toDuplicate,GeneratePrefabObjectId()});
+	}
+	
+	for (auto& toDuplicate : objectsToDuplicate)
+	{
+		PrefabObjectData newObjectData = prefabObjects.at(toDuplicate);
+		newObjectData.objectId = oldToNewId.at(toDuplicate);
+		
+		auto newParentIt = oldToNewId.find(newObjectData.parentId);
+		if (newParentIt != oldToNewId.end())
+		{
+			newObjectData.parentId = newParentIt->second;
+		}
+		
+		prefabObjects.insert(newObjectData.objectId,newObjectData);
+		
+		auto parentIt = parentMap.find(newObjectData.parentId);
+		if (parentIt != parentMap.end())
+		{
+			parentIt->second.push_back(newObjectData.objectId);
+		}
+		else
+		{
+			parentMap.emplace(newObjectData.parentId,std::vector<PrefabObjectId>{newObjectData.objectId});
+		}
+	}
+	
+	auto previousTopSelection = topSelection;
+	myObjectSelection.ClearSelection();
+
+	for (uint32_t i = 0; i < previousTopSelection.size(); ++i)
+	{
+		PrefabObjectId newId = oldToNewId.at(previousTopSelection[i].prefabObjectId);
+		myObjectSelection.AddToSelection(ECS::EntityReference{myPrefabHeadEntityId,newId});
+	}
+	
+	MakeUpdateCommand();
 }

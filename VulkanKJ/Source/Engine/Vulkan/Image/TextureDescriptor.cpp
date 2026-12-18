@@ -26,13 +26,16 @@ void Vulkan::TextureDescriptor::Init()
     bindingFlagsInfo.pBindingFlags = bindingFlags.data();
     bindingFlagsInfo.bindingCount = 2;
     
+    vk::ShaderStageFlags shaderStageFlags = vk::ShaderStageFlagBits::eVertex | vk::ShaderStageFlagBits::eFragment 
+    | vk::ShaderStageFlagBits::eCompute;
+    
     std::array<vk::DescriptorSetLayoutBinding,2> layoutBindings{};
-    layoutBindings[0].stageFlags = vk::ShaderStageFlagBits::eVertex | vk::ShaderStageFlagBits::eFragment;
+    layoutBindings[0].stageFlags = shaderStageFlags;
     layoutBindings[0].descriptorCount = MAX_TEXTURES;
     layoutBindings[0].descriptorType = vk::DescriptorType::eCombinedImageSampler;
     layoutBindings[0].binding = 0;
     
-    layoutBindings[1].stageFlags = vk::ShaderStageFlagBits::eVertex | vk::ShaderStageFlagBits::eFragment;
+    layoutBindings[1].stageFlags = shaderStageFlags;
     layoutBindings[1].descriptorCount = MAX_CUBE_MAPS;
     layoutBindings[1].descriptorType = vk::DescriptorType::eCombinedImageSampler;
     layoutBindings[1].binding = 1;

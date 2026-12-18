@@ -8,9 +8,9 @@
 
 #include "../defines.glsl"
 
-layout(push_constant) uniform Constants {
-    RenderImageIndex depthBufferIndex;
-}push;
+//layout(push_constant) uniform Constants {
+//    RenderImageIndex depthBufferIndex;
+//}push;
 
 bool sphereAABBIntersection(vec3 center, float radius, vec3 aabbMin, vec3 aabbMax)
 {
@@ -30,11 +30,17 @@ bool testSphereAABB(uint i, ClusterCell cluster)
     return sphereAABBIntersection(center.xyz, radius, cluster.min.xyz, cluster.max.xyz);
 }
 
+float inverseLerp(float a, float b, float value)
+{
+    return (value - a) / (b - a);
+}
+
 void main()
 {
     uint totalPointLightCount = lightData.numPointLights;
     uint clusterIndex = gl_GlobalInvocationID.x + (gl_GlobalInvocationID.y * lightData.numClustersX) +
     (gl_GlobalInvocationID.z * lightData.numClustersX * lightData.numClustersY);
+    
     ClusterCell cluster = ClusterCellData.clusterCells[clusterIndex];
     
     uint lightCount = 0;
@@ -46,7 +52,7 @@ void main()
         {
             PointLightIndexData.indices[lightCount + lightOffset] = i;
             lightCount++;
-            
+
             if(lightCount >= MAX_LIGHTS_PER_CLUSTER)
             {
                 break;

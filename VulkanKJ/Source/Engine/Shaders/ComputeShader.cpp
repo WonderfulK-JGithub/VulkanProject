@@ -27,6 +27,31 @@ void Vulkan::ComputeShader::OnShaderRecompiled(const Wonder::ShaderCompileEvent 
     }
 }
 
+void Vulkan::ComputeShader::SetPushConstantProperty(const Wonder::PushConstantProperty& aPushConstantProperty)
+{
+    for (uint32_t i = 0; i < myPushConstants.size(); ++i)
+    {
+        if (myPushConstants[i].name == aPushConstantProperty.name)
+        {
+            if (myPushConstants[i].info.type == ShaderReflection::PushConstantType::RenderImageIndex)
+            {
+                myPushConstants[i] = aPushConstantProperty;
+                return;
+            }
+            
+            LOG_WARNING("Tried to set property %s with incorrect type",aPushConstantProperty.name.c_str());
+            return;
+        }
+    }
+    
+    LOG_WARNING("Tried to set property with name %s that does not exist, available properties are:(%u)",aPushConstantProperty.name.c_str(),
+        myPushConstants.size());
+    for (uint32_t i = 0; i < myPushConstants.size(); ++i)
+    {
+        LOG_WARNING("%s",aPushConstantProperty.name.c_str());
+    }
+}
+
 void Vulkan::ComputeShader::Initialize(const Tga::StringId aShader, const PipelineLayoutType aPipelineType)
 {
     myShaderName = aShader;

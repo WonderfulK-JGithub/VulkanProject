@@ -167,6 +167,9 @@ void SceneRenderer::Init()
 	
 	localClusterCreationShader.Initialize("ClusterCreation.comp"_tgaid,Vulkan::PipelineLayoutType::ClusterComputePipeline);
 	localClusterLightAssignShader.Initialize("ClusterLightAssign.comp"_tgaid,Vulkan::PipelineLayoutType::ClusterComputePipeline);
+	
+	localClusterLightAssignShader.SetPushConstantProperty(Wonder::PushConstantProperty("depthBufferIndex",
+		ShaderReflection::PushConstantType::RenderImageIndex,SceneRenderImageType::DepthBuffer));
 }
 
 void SceneRenderer::Destroy()
@@ -384,6 +387,7 @@ void SceneRenderer::Internal::GenerateCluster(vk::CommandBuffer aCommandBuffer, 
 	aObjectInfo.pointLightIndexBuffer.TransitionBuffer(aCommandBuffer,vk::AccessFlagBits::eShaderWrite);
 	
 	localClusterLightAssignShader.Bind(aCommandBuffer);
+	aImageInfo.depthImage.TransitionToResource(aCommandBuffer);
 	
 	aCommandBuffer.dispatch(
 		Vulkan::LIGHT_CLUSTER_DIMENSIONS.x / Vulkan::CLUSTER_LOCAL_DIMENSIONS.x,

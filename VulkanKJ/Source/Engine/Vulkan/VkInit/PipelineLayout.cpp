@@ -7,7 +7,8 @@ namespace Vulkan
 {
     static std::unordered_map<PipelineLayoutType, vk::PipelineLayout> localPipelineLayouts;
     
-    vk::PipelineLayout MakePipelineLayout(vk::Device aDevice, const std::vector<vk::DescriptorSetLayout>& aDescriptorSetLayouts)
+    vk::PipelineLayout MakePipelineLayout(vk::Device aDevice, const std::vector<vk::DescriptorSetLayout>& aDescriptorSetLayouts,
+        vk::ShaderStageFlags aShaderStageFlags)
     {
         vk::PipelineLayoutCreateInfo layoutInfo;
         layoutInfo.flags          = vk::PipelineLayoutCreateFlags();
@@ -18,7 +19,7 @@ namespace Vulkan
         vk::PushConstantRange pushConstantInfo;
         pushConstantInfo.offset = 0;
         pushConstantInfo.size = 128;
-        pushConstantInfo.stageFlags = vk::ShaderStageFlagBits::eFragment;
+        pushConstantInfo.stageFlags = aShaderStageFlags;
         layoutInfo.pPushConstantRanges = &pushConstantInfo;
 
         try
@@ -43,14 +44,15 @@ namespace Vulkan
             Vulkan::GetDescriptorSetLayout(Vulkan::DescriptorLayoutType::Camera),
             Vulkan::GetDescriptorSetLayout(Vulkan::DescriptorLayoutType::ModelInstance),
             Vulkan::GetDescriptorSetLayout(Vulkan::DescriptorLayoutType::Light),
-        });
+        },vk::ShaderStageFlagBits::eFragment);
         
         localPipelineLayouts[PipelineLayoutType::ClusterComputePipeline] = MakePipelineLayout(logicalDevice,
         { 
             Vulkan::GetDescriptorSetLayout(Vulkan::DescriptorLayoutType::Light),
             Vulkan::GetDescriptorSetLayout(Vulkan::DescriptorLayoutType::Cluster),
             Vulkan::GetDescriptorSetLayout(Vulkan::DescriptorLayoutType::Camera),
-        });
+            TextureDescriptor::GetInstance().GetDescriptorSetLayout()
+        },vk::ShaderStageFlagBits::eCompute);
     }
 
     void DestroyPipelineLayouts()
@@ -97,6 +99,8 @@ namespace Vulkan
                     aDescriptorSets.clusterDescriptorSet.GetDescriptorSet(),{});
                 aCommandBuffer.bindDescriptorSets(vk::PipelineBindPoint::eCompute, pipelineLayout, 2, 
                 aDescriptorSets.cameraDescriptorSet.GetDescriptorSet(),{});
+                aCommandBuffer.bindDescriptorSets(vk::PipelineBindPoint::eCompute, pipelineLayout, 3, 
+                    Vulkan::TextureDescriptor::GetInstance().GetDescriptorSet(),{});
                 
             }
             break;

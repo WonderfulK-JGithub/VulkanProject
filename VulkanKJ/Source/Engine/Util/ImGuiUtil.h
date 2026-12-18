@@ -60,6 +60,13 @@ namespace Wonder::ImGuiUtil
 		{
 			ImGui::PushID(static_cast<int>(aId));
 		}
+		
+		template<typename T>
+		IdScope(const T& aId)
+		{
+			const char* startAddress = reinterpret_cast<const char*>(&aId);
+			ImGui::PushID(startAddress,startAddress + sizeof(T));
+		}
 
 		~IdScope()
 		{

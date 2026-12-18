@@ -16,6 +16,7 @@ namespace Vulkan
         void Bind(vk::CommandBuffer aCommandBuffer) const;
         
         void OnShaderRecompiled(Wonder::ShaderCompileEvent aEvent);
+        void SetPushConstantProperty(const Wonder::PushConstantProperty& aPushConstantProperty);
         
         void Destroy();
     private:

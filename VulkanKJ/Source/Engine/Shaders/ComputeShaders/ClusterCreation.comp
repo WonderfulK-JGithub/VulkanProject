@@ -62,5 +62,7 @@ void main()
     
     ClusterCellData.clusterCells[clusterIndex].min.xyz = finalMin.xyz;
     ClusterCellData.clusterCells[clusterIndex].max.xyz = finalMax.xyz;
+    ClusterCellData.clusterCells[clusterIndex].min.w = planeNear;
+    ClusterCellData.clusterCells[clusterIndex].max.w = planeFar;
 }
 

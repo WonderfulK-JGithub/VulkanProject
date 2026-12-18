@@ -39,3 +39,6 @@ layout(std140,set = 2,binding = 0) uniform UBO
 {
     CameraData cameraData;
 };
+
+layout(set = 3,binding = 0) uniform sampler2D textures[];
+layout(set = 3,binding = 1) uniform samplerCube cubemaps[];
