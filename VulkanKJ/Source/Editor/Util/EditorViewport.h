@@ -2,6 +2,7 @@
 #include <imgui.h>
 #include <ECS/Defines.h>
 #include <Rendering/SceneRenderer.h>
+#include <Util/Container/VectorSet.h>
 
 namespace Wonder
 {
@@ -17,9 +18,13 @@ namespace Wonder
         ImVec2 GetViewportPosition() const;
         Vulkan::ResolutionId GetResolutionId() const;
         
-        ECS::EntityID GetSelectedEntity(const SceneRenderer::SceneObjectInfo& aSceneObjectInfo);
+        ECS::EntityID GetSelectedEntity(const SceneRenderer::SceneObjectInfo& aSceneObjectInfo,glm::ivec2 aMousePos);
+        std::vector<ECS::EntityID> GetRectSelectedEntities(const SceneRenderer::SceneObjectInfo& aSceneObjectInfo,
+            glm::ivec2 aRectStart,glm::ivec2 aRectEnd);
     private:
         void ResizeViewport(uint32_t aWidth, uint32_t aHeight);
+        
+        Goose::VectorSet<uint32_t> GetEntitiesInRegion(vk::Offset3D aRegionOffset, vk::Extent3D aRegionExtent);
     
         SceneRenderer::SceneImageInfo mySceneImageInfo;
         RenderImage myRenderImage;

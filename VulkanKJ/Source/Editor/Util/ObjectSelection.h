@@ -17,6 +17,8 @@ namespace Wonder
         const Goose::VectorSet<ECS::EntityReference>& GetSelection() const;
         const Goose::VectorSet<ECS::EntityReference>& GetTopObjects() const;
         
+        ECS::EntityReference GetSecondLastAdded() const;
+        
         glm::vec3 GetCenterPosition() const;
     private:
         
@@ -27,5 +29,8 @@ namespace Wonder
         
         Goose::VectorSet<ECS::EntityReference> mySelection;
         Goose::VectorSet<ECS::EntityReference> mySelectedTopObjects;
+        
+        ECS::EntityReference myLastAdded{};
+        ECS::EntityReference mySecondLastAdded{};
     };
 }

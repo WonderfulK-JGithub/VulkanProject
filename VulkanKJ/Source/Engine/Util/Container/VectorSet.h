@@ -102,10 +102,10 @@ namespace Goose
 		IndexType backIndex = myKeys.size() - 1u;
 		if (aIndex != backIndex)
 		{
-			myKeysToIndex.at(myKeys.back()) = backIndex;
+			myKeysToIndex.at(myKeys.back()) = aIndex;
 			std::swap(myKeys[aIndex], myKeys[backIndex]);
 		}
-		myKeysToIndex.erase(myKeys[aIndex]);
+		myKeysToIndex.erase(myKeys[backIndex]);
 		myKeys.pop_back();
 	}
 

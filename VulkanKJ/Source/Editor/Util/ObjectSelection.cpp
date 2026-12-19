@@ -9,6 +9,9 @@ void Wonder::ObjectSelection::AddToSelection(ECS::EntityReference aSelection)
         return; // already exists
     }
     
+    mySecondLastAdded = myLastAdded;
+    myLastAdded = aSelection;
+    
     ECS::EntityID id = ECS::GetEntityFromReference(aSelection).GetID();
     
     if (IsAnyParentSelected(id,aSelection.headEntityId))
@@ -29,12 +32,20 @@ void Wonder::ObjectSelection::RemoveFromSelection(ECS::EntityReference aSelectio
         mySelectedTopObjects.erase(aSelection);
         RemovedChildRecursion(ECS::GetEntityFromReference(aSelection).GetID(),aSelection.headEntityId);
     }
+    
+    if (aSelection == myLastAdded)
+    {
+        myLastAdded = {};
+    }
 }
 
 void Wonder::ObjectSelection::ClearSelection()
 {
     mySelection.clear();
     mySelectedTopObjects.clear();
+    
+    myLastAdded = {};
+    mySecondLastAdded = {};
 }
 
 bool Wonder::ObjectSelection::IsEmpty() const
@@ -55,6 +66,11 @@ const Goose::VectorSet<ECS::EntityReference>& Wonder::ObjectSelection::GetSelect
 const Goose::VectorSet<ECS::EntityReference>& Wonder::ObjectSelection::GetTopObjects() const
 {
     return mySelectedTopObjects;
+}
+
+ECS::EntityReference Wonder::ObjectSelection::GetSecondLastAdded() const
+{
+    return mySecondLastAdded;
 }
 
 glm::vec3 Wonder::ObjectSelection::GetCenterPosition() const

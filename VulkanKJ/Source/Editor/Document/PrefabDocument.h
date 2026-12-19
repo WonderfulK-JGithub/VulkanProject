@@ -41,7 +41,7 @@ namespace Wonder
         void GenerateSubDocks() override;
         
         void DisplayHierarchy();
-        void DisplayHierarchyObject(PrefabObjectId aPrefabObjectId);
+        bool DisplayHierarchyObject(PrefabObjectId aPrefabObjectId);
         void HierarchyDropTarget(PrefabObjectId aPrefabObjectId);
         
         void DisplayNameEdit();
@@ -53,6 +53,8 @@ namespace Wonder
         
         void RecreatePrefab() const;
         void PrepareRenderInfo();
+        
+        void PickingCheck();
         
         bool SelectionContainsHeadObject() const;
         
@@ -74,9 +76,14 @@ namespace Wonder
         ObjectSelection myObjectSelection;
         PrefabId myId;
         
+        glm::ivec2 myDragSelectStart;
+        ImVec2 myDragSelectScreenStart;
+        bool myIsDragSelecting{};
+        
         bool myAnyHierarchyObjectHovered{};
         bool myClearSelectionOnClick{};
         bool myPickedObjectThisFrame{};
+        bool myRemoveOnSelectIfSelected{};
         
         ECS::EntityID myPrefabHeadEntityId{123};
         

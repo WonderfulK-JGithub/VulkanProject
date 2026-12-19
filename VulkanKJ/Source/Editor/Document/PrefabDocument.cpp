@@ -16,6 +16,7 @@
 #include <Input/MouseInput.h>
 #include <Math/Color.h>
 #include <Math/Conversions.h>
+#include <Math/VectorUtil.h>
 #include <Util/ImGuiColor.h>
 #include <Util/PostMaster/PostMaster.h>
 #include <Util/PostMaster/EventTypes.h>
@@ -67,25 +68,8 @@ void Wonder::PrefabDocument::Update([[maybe_unused]] float aDeltaTime)
 	ECS::ECSScope ecsScope{&myEcs};
 	
 	myClearSelectionOnClick = (ImGui::GetIO().KeyCtrl || ImGui::GetIO().KeyShift) == false;
-	myPickedObjectThisFrame = false;
-	
-	if (MouseInput::IsButtonPressed(MouseInput::MouseButton::Left) && 
-		myPanelInfos[static_cast<uint32_t>(PanelNames::Viewport)] & PanelFlag_Hovered && myGizmo.IsOver() == false)
-	{
-		ECS::Entity clickedEntity =  myEditorViewport.GetSelectedEntity(mySceneObjectInfo);
-		
-		if (myClearSelectionOnClick)
-		{
-			myObjectSelection.ClearSelection();
-		}
-		
-		if (clickedEntity.IsValid())
-		{
-			myObjectSelection.AddToSelection({myPrefabHeadEntityId,clickedEntity.GetPrefabObjectId()});
-		}
-		
-		myPickedObjectThisFrame = true;
-	}
+	myRemoveOnSelectIfSelected = ImGui::GetIO().KeyCtrl;
+	PickingCheck();
 	
 	myCameraController.Update(myPanelInfos[static_cast<uint32_t>(PanelNames::Viewport)] & PanelFlag_Hovered);
 	myLineGrid.MakeLines(glm::xyz(myCameraController.GetTransform()[3]),10);
@@ -300,7 +284,7 @@ void Wonder::PrefabDocument::DisplayHierarchy()
 	}
 }
 
-void Wonder::PrefabDocument::DisplayHierarchyObject(PrefabObjectId aPrefabObjectId)
+bool Wonder::PrefabDocument::DisplayHierarchyObject(PrefabObjectId aPrefabObjectId)
 {
 	ECS::EntityReference reference{myPrefabHeadEntityId,aPrefabObjectId};
 	PrefabObjectData& prefabObject = myEditPrefab.AccessPrefabObjects().at(reference.prefabObjectId);
@@ -345,14 +329,24 @@ void Wonder::PrefabDocument::DisplayHierarchyObject(PrefabObjectId aPrefabObject
 	bool hovered = ImGui::IsItemHovered();
 	myAnyHierarchyObjectHovered |= hovered;
 	
+	bool selected = false;
+	
 	if (ImGui::IsItemClicked(ImGuiMouseButton_Left))
 	{
 		if (myClearSelectionOnClick)
 		{
 			myObjectSelection.ClearSelection();
 		}
-		myObjectSelection.AddToSelection(reference);
-		LOG_DEBUG("%ull selected",reference.prefabObjectId.id);
+		
+		if (myRemoveOnSelectIfSelected && myObjectSelection.Contains(reference))
+		{
+			myObjectSelection.RemoveFromSelection(reference);
+		}
+		else
+		{
+			myObjectSelection.AddToSelection(reference);
+			selected = true;
+		}
 	}
 	
 	if (isOtherPrefab)
@@ -361,7 +355,7 @@ void Wonder::PrefabDocument::DisplayHierarchyObject(PrefabObjectId aPrefabObject
 		{
 			ImGui::TreePop();
 		}
-		return;
+		return selected;
 	}
 	
 	
@@ -371,9 +365,68 @@ void Wonder::PrefabDocument::DisplayHierarchyObject(PrefabObjectId aPrefabObject
 	{
 		if (hasChildren)
 		{
-			for (auto& childId : it->second)
+			int multiSelectIndex  = 0;
+			bool isMultiSelecting = false;
+			const std::vector<PrefabObjectId>& childIds = it->second;
+			for (auto& childId : childIds)
 			{
-				DisplayHierarchyObject(childId);
+				bool childWasSelected = DisplayHierarchyObject(childId);
+				
+				if (childWasSelected && ImGui::GetIO().KeyShift)
+				{
+					isMultiSelecting = true;
+				}
+				
+				if (isMultiSelecting == false)
+				{
+					multiSelectIndex++;
+				}
+			}
+			
+			if (isMultiSelecting)
+			{
+				bool addAbove                   = false;
+				bool addBelow                   = false;
+				ECS::EntityReference secondLastAdded = myObjectSelection.GetSecondLastAdded();
+				for (int i = multiSelectIndex - 1; i >= 0; --i)
+				{
+					if (childIds[i] == secondLastAdded.prefabObjectId)
+					{
+						addAbove = true;
+						break;
+					}
+				}
+				for (int i = multiSelectIndex + 1; i < static_cast<int>(childIds.size()); ++i)
+				{
+					if (childIds[i] == secondLastAdded.prefabObjectId)
+					{
+						addBelow = true;
+						break;
+					}
+				}
+
+				if (addAbove)
+				{
+					for (int i = multiSelectIndex - 1; i >= 0; --i)
+					{
+						if (childIds[i] == secondLastAdded.prefabObjectId)
+						{
+							break;
+						}
+						myObjectSelection.AddToSelection({.headEntityId = myPrefabHeadEntityId,.prefabObjectId = childIds[i]});
+					}
+				}
+				else if (addBelow)
+				{
+					for (int i = multiSelectIndex + 1; i < static_cast<int>(childIds.size()); ++i)
+					{
+						if (childIds[i] == secondLastAdded.prefabObjectId)
+						{
+							break;
+						}
+						myObjectSelection.AddToSelection({.headEntityId = myPrefabHeadEntityId,.prefabObjectId = childIds[i]});
+					}
+				}
 			}
 		}
 		
@@ -411,6 +464,8 @@ void Wonder::PrefabDocument::DisplayHierarchyObject(PrefabObjectId aPrefabObject
 		
 		ImGui::EndPopup();
 	}
+	
+	return selected;
 }
 
 void Wonder::PrefabDocument::HierarchyDropTarget(PrefabObjectId aPrefabObjectId)
@@ -1048,6 +1103,83 @@ void Wonder::PrefabDocument::PrepareRenderInfo()
 	mySceneObjectInfo.pointLights.clear();
 
 	AddECSObjectInfo(mySceneObjectInfo,myObjectSelection);
+}
+
+void Wonder::PrefabDocument::PickingCheck()
+{
+	myPickedObjectThisFrame = false;
+	
+	const ImVec2 mousePosScreen = ImGui::GetMousePos();
+	const glm::ivec2 mousePos(static_cast<int>(mousePosScreen.x) - myEditorViewport.GetViewportPosition().x,
+								 static_cast<int>(mousePosScreen.y) - myEditorViewport.GetViewportPosition().y);
+	
+	if (MouseInput::IsButtonPressed(MouseInput::MouseButton::Left) && 
+		myPanelInfos[static_cast<uint32_t>(PanelNames::Viewport)] & PanelFlag_Hovered && myGizmo.IsOver() == false)
+	{
+		myDragSelectStart = mousePos;
+		myDragSelectScreenStart = mousePosScreen;
+		myIsDragSelecting = true;
+		
+		ECS::Entity clickedEntity =  myEditorViewport.GetSelectedEntity(mySceneObjectInfo,mousePos);
+		
+		if (myClearSelectionOnClick)
+		{
+			myObjectSelection.ClearSelection();
+		}
+		
+		if (clickedEntity.IsValid())
+		{
+			const ECS::EntityReference reference = {.headEntityId = myPrefabHeadEntityId,.prefabObjectId = clickedEntity.GetPrefabObjectId()};
+			
+			if (myRemoveOnSelectIfSelected && myObjectSelection.Contains(reference))
+			{
+				myObjectSelection.RemoveFromSelection(reference);
+			}
+			else
+			{
+				myObjectSelection.AddToSelection(reference);
+			}
+		}
+		
+		myPickedObjectThisFrame = true;
+	}
+	
+	if (myIsDragSelecting)
+	{
+		ImDrawList* drawList = ImGui::GetForegroundDrawList();
+		const ImVec2 start   = myDragSelectScreenStart;
+		const ImVec2 end     = mousePosScreen;
+
+		drawList->AddRect(start, end, ImGui::GetColorU32(IM_COL32(0, 130, 216, 255)));      // Border
+		drawList->AddRectFilled(start, end, ImGui::GetColorU32(IM_COL32(0, 130, 216, 50))); // Background
+	}
+	
+	if (MouseInput::IsButtonReleased(MouseInput::MouseButton::Left) && myIsDragSelecting)
+	{
+		if (GetManhattanDistance(
+		static_cast<glm::ivec2>(myDragSelectStart),static_cast<glm::ivec2>(mousePos)) > 20)
+		{
+			std::vector<ECS::EntityID> selectedEntityIds = myEditorViewport.GetRectSelectedEntities(
+			mySceneObjectInfo,myDragSelectStart,mousePos);
+
+			for (auto& selectedEntityId : selectedEntityIds)
+			{
+				ECS::Entity entity{ selectedEntityId };
+				const ECS::EntityReference reference = {.headEntityId = myPrefabHeadEntityId,.prefabObjectId = entity.GetPrefabObjectId()};
+			
+				if (myRemoveOnSelectIfSelected && myObjectSelection.Contains(reference))
+				{
+					myObjectSelection.RemoveFromSelection(reference);
+				}
+				else
+				{
+					myObjectSelection.AddToSelection(reference);
+				}
+			}
+		}
+		
+		myIsDragSelecting = false;
+	}
 }
 
 bool Wonder::PrefabDocument::SelectionContainsHeadObject() const
