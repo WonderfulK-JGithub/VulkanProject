@@ -5,6 +5,7 @@
 #include "MaterialAsset.h"
 #include "ModelAsset.h"
 #include "PrefabAsset.h"
+#include "SceneAsset.h"
 #include "ID/IdTypes.h"
 #include "Util/StringRegistry.h"
 #include "Util/Container/MappedVector.hpp"
@@ -326,6 +327,10 @@ namespace Wonder
 	constexpr TextureId TEST_TEXTURE_2{DEFAULT_ASSET_ID_START + 1};
 	constexpr TextureId TEST_TEXTURE_3{DEFAULT_ASSET_ID_START + 2};
 	constexpr TextureId TEST_CUBEMAP{DEFAULT_ASSET_ID_START + 3};
+	constexpr TextureId DEFAULT_FILE_ICON{DEFAULT_ASSET_ID_START + 4};
+	constexpr TextureId PREFAB_FILE_ICON{DEFAULT_ASSET_ID_START + 5};
+	constexpr TextureId ENGINE_ICON{DEFAULT_ASSET_ID_START + 6};
+	constexpr TextureId FOLDER_FILE_ICON{DEFAULT_ASSET_ID_START + 7};
 	
 	constexpr ModelId TRIANGLE_MODEL{DEFAULT_ASSET_ID_START};
 	constexpr ModelId SQUARE_MODEL{DEFAULT_ASSET_ID_START + 1};
@@ -354,5 +359,6 @@ namespace Wonder
 	AssetRegistry<ModelAsset,ModelId>& GetModelRegistry();
 	AssetRegistry<MaterialAsset,MaterialId>& GetMaterialRegistry();
 	AssetRegistry<PrefabAsset, PrefabId>& GetPrefabRegistry();
+	AssetRegistry<SceneAsset, SceneId>& GetSceneRegistry();
 }
 

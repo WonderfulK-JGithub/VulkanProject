@@ -6,6 +6,7 @@ using Filepath = std::filesystem::path;
 namespace Wonder
 {
     constexpr const char* SCENE_FILE_EXTENSION = ".sce";
+    constexpr const char* SCENE_GROUP_FILE_EXTENSION = ".scegrp";
     constexpr const char* UI_FILE_EXTENSION = ".uid";
     constexpr const char* LIGHT_FILE_EXTENSION = ".lig";
 
@@ -18,6 +19,8 @@ namespace Wonder
     constexpr const char* ANIMATION_FILE_EXTENSION      = ".anm";
     constexpr const char* CUTSCENE_FILE_EXTENSION       = ".cut";
     constexpr const char* TERRAIN_FILE_EXTENSION        = ".terrain";
+    
+    
 
 
     constexpr const char* NOISE_FILE_EXTENSION			= ".noise";

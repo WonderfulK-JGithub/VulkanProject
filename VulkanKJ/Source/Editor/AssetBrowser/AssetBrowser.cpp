@@ -47,14 +47,16 @@ namespace AssetBrowser
     static bool localDockingIsInitialized = false;
     static ImGuiWindowClass localWindowClass{};
     
-    static Vulkan::Texture localDefaultFileTexture;
-    static VkDescriptorSet localDefaultFileDS; //nintendo DS reference
-    
-	static Vulkan::Texture localFolderFileTexture;
-	static VkDescriptorSet localFolderFileDS;
+ //    static Vulkan::Texture localDefaultFileTexture;
+ //    static VkDescriptorSet localDefaultFileDS; //nintendo DS reference
+ //    
+	// static Vulkan::Texture localFolderFileTexture;
+	// static VkDescriptorSet localFolderFileDS;
+	//
+	// static std::unordered_map<Filepath,Vulkan::Texture> localFiletypeIconTextures;
+	// static std::unordered_map<Filepath,VkDescriptorSet> localFiletypeIconDS;
 	
-	static std::unordered_map<Filepath,Vulkan::Texture> localFiletypeIconTextures;
-	static std::unordered_map<Filepath,VkDescriptorSet> localFiletypeIconDS;
+	static std::unordered_map<Filepath,Wonder::TextureId> localFiletypeIconTextures;
 	
 	static std::vector<std::pair<Filepath,std::string>> localCurrentDirectoryOrder;
 	
@@ -65,6 +67,7 @@ namespace AssetBrowser
 	{
 		CreatePrefab,
 		CreateMaterial,
+		CreateScene,
 	};
 	
 	static NamingMode localNamingMode = NamingMode::CreatePrefab;
@@ -74,62 +77,33 @@ namespace AssetBrowser
 static ImTextureID GetFileTextureIcon(const Filepath& aFilepath)
 {
 	const std::string extension = aFilepath.extension().string();
-	VkDescriptorSet textureDescriptor = AssetBrowser::localDefaultFileDS;
+	Wonder::TextureId textureId = Wonder::DEFAULT_FILE_ICON;
 	
 	if (extension == Wonder::TEXTURE_FILE_EXTENSION)
 	{
-		Wonder::TextureAsset& textureAsset = Wonder::GetTextureRegistry().AccessAssetFromName(aFilepath.filename().replace_extension().string().c_str());
+		const Wonder::TextureId fileTextureId = Wonder::GetTextureRegistry().GetIDFromName(aFilepath.filename().replace_extension().string().c_str());
+		const Wonder::TextureAsset& textureAsset = Wonder::GetTextureRegistry().AccessAssetFromID(fileTextureId);
 				
 		if (textureAsset.IsLoaded())
 		{
-			textureDescriptor = textureAsset.GetImGuiDescriptorSet();
+			textureId = fileTextureId;
 		}
 	}
-	else if (AssetBrowser::localFiletypeIconDS.contains(extension))
+	else if (AssetBrowser::localFiletypeIconTextures.contains(extension))
 	{
-		textureDescriptor = AssetBrowser::localFiletypeIconDS.at(extension);
+		textureId = AssetBrowser::localFiletypeIconTextures.at(extension);
 	}
 	
-	return reinterpret_cast<ImTextureID>(textureDescriptor);
+	return reinterpret_cast<ImTextureID>(Wonder::GetTextureRegistry().AccessAssetFromID(textureId).GetImGuiDescriptorSet());
 }
 
 void AssetBrowser::Init()
 {
     GeneratePathCache();
 	SetNewDirectory(Wonder::GetDataPath());
-    
-    Vulkan::TextureInput textureInput{};
-    textureInput.commandBuffer = Engine::GetInstance().GetMainCommandBuffer();
-    textureInput.queue = Engine::GetInstance().GetGraphicsQueue();
-    textureInput.logicalDevice = Engine::GetInstance().GetLogicalDevice();
-    textureInput.physicalDevice = Engine::GetInstance().GetPhysicalDevice();
-    textureInput.filepaths = {Wonder::GetEngineAssetPath() / "Textures/DefaultFileIcon.png"};
-    //
-    localDefaultFileTexture.Init(textureInput);
-    
-    localDefaultFileDS =
-    ImGui_ImplVulkan_AddTexture(
-        Vulkan::GetSampler(Vulkan::SamplerType::BilinearRepeat),
-        localDefaultFileTexture.GetImageView(),
-        VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL
-    );
 	
-	localFolderFileTexture.Init(Wonder::GetEngineAssetPath() / "Textures/FolderIcon.png");
-	
-	localFolderFileDS =
-	ImGui_ImplVulkan_AddTexture(
-		Vulkan::GetSampler(Vulkan::SamplerType::BilinearRepeat),
-		localFolderFileTexture.GetImageView(),
-		VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL
-	);
-	
-	localFiletypeIconTextures[Wonder::PREFAB_FILE_EXTENSION].Init(Wonder::GetEngineAssetPath() / "Textures/PrefabIcon.png");
-	localFiletypeIconDS[Wonder::PREFAB_FILE_EXTENSION] =
-	ImGui_ImplVulkan_AddTexture(
-		Vulkan::GetSampler(Vulkan::SamplerType::BilinearRepeat),
-		localFiletypeIconTextures[Wonder::PREFAB_FILE_EXTENSION].GetImageView(),
-		VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL
-	);
+	localFiletypeIconTextures.insert({Wonder::PREFAB_FILE_EXTENSION,Wonder::PREFAB_FILE_ICON});
+	localFiletypeIconTextures.insert({Wonder::SCENE_FILE_EXTENSION,Wonder::ENGINE_ICON});
 }
 
 void AssetBrowser::Display()
@@ -150,12 +124,7 @@ void AssetBrowser::Display()
 
 void AssetBrowser::Destroy()
 {
-    localDefaultFileTexture.Destroy();
-	localFolderFileTexture.Destroy();
-    for (auto& texture : localFiletypeIconTextures | std::views::values)
-    {
-    	texture.Destroy();
-    }
+    
 }
 
 void AssetBrowser::GeneratePathCache()
@@ -235,8 +204,8 @@ void AssetBrowser::Internal::DisplayNamingPopup()
 		ImGui::TextUnformatted("Name:");
 		ImGui::SameLine();
 		Wonder::ImGuiUtil::DisplayTextInput("##NameInput",localNameInput,true);
-		
-		bool allowedName = localNameInput.has_only_letters_or_numbers_or_chosen("_");
+
+		const bool allowedName = localNameInput.has_only_letters_or_numbers_or_chosen("_");
 		
 		ImGui::BeginDisabled(allowedName == false);
 		if (ImGui::Button("Create"))
@@ -248,6 +217,9 @@ void AssetBrowser::Internal::DisplayNamingPopup()
 					break;
 				case NamingMode::CreateMaterial:
 					WonderfulEditor::GetInstance().CreateAsset(GetCurrentDirectory() / localNameInput.c_str(),Wonder::MATERIAL_FILE_EXTENSION);
+					break;
+				case NamingMode::CreateScene:
+					WonderfulEditor::GetInstance().CreateAsset(GetCurrentDirectory() / localNameInput.c_str(),Wonder::SCENE_FILE_EXTENSION);
 					break;
 			}
 			
@@ -273,7 +245,7 @@ Filepath& AssetBrowser::GetCurrentDirectory()
 
 void AssetBrowser::Internal::GenerateDockSpace()
 {
-    ImGuiID assetBrowserDockingSpaceID                = ImGui::GetID("AssetBrowserDockingSpace");
+    const ImGuiID assetBrowserDockingSpaceID                = ImGui::GetID("AssetBrowserDockingSpace");
     
     localWindowClass.DockNodeFlagsOverrideSet = ImGuiDockNodeFlags_NoTabBar;
     ImGui::DockSpace(assetBrowserDockingSpaceID, ImVec2(0.0f, 0.0f), ImGuiDockNodeFlags_PassthruCentralNode,&localWindowClass);
@@ -345,17 +317,20 @@ void AssetBrowser::Internal::DisplayFiles()
 		ImVec2 currentCursorPos = startCursorPos;
 
 		int columnIndex = 0;
-		auto displayFileItem = [&](const Filepath& aAbsPath, bool aFolder)
+		const ImTextureID folderTextureID = reinterpret_cast<ImTextureID>(
+				Wonder::GetTextureRegistry().AccessAssetFromID(Wonder::FOLDER_FILE_ICON).GetImGuiDescriptorSet());
+		
+		auto displayFileItem = [&](const Filepath& aAbsPath, const bool aFolder)
 		{
 			const Filepath& root = Wonder::GetDataPath();
 			const Filepath path = relative(aAbsPath, root);
 
 			const bool isSelected = localCurrentRelativeSelectedPath == path;
 
-			
-			ImTextureID imguiTexture = aFolder ? reinterpret_cast<ImTextureID>(localFolderFileDS) : GetFileTextureIcon(path);
 
-			ImDrawCallback drawCallback = nullptr;
+			const ImTextureID imguiTexture = aFolder ? folderTextureID : GetFileTextureIcon(path);
+
+			const ImDrawCallback drawCallback = nullptr;
 
 			Wonder::AssetListItemStatus itemStatus{};
 			if (collapsedDisplay)
@@ -433,6 +408,15 @@ void AssetBrowser::Internal::DisplayFiles()
 			
 			localNameInput = "New_Material";
 			localNamingMode = NamingMode::CreateMaterial;
+		}
+		
+		if (ImGui::Button("Scene " ICON_LC_BUILDING_2))
+		{
+			ImGui::CloseCurrentPopup();
+			openNamePopup = true;
+			
+			localNameInput = "New_Scene";
+			localNamingMode = NamingMode::CreateScene;
 		}
 		
 		ImGui::EndPopup();

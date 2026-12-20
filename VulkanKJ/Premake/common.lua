@@ -48,7 +48,7 @@ function default_settings()
 			data = path.getrelative(dirs.bin, dirs.data) .. "/",
 			cooked = path.getrelative(dirs.bin, dirs.cooked_assets) .. "/",
 			baked = path.getrelative(dirs.bin, dirs.baked_assets) .. "/",
-			levelData = path.getrelative(dirs.bin, dirs.cooked_assets) .. "/",
+			levelData = path.getrelative(dirs.bin, dirs.levelData) .. "/",
 			cutsceneData = path.getrelative(dirs.bin, dirs.cutsceneData) .. "/",
 			assets = path.getrelative(dirs.bin, dirs.assets) .. "/",
 			source = path.getrelative(dirs.bin, dirs.source) .. "/",
@@ -96,10 +96,6 @@ if not os.isdir (path.getrelative(dirs.bin, dirs.intermediateAssets)) then
 	os.mkdir (path.getrelative(dirs.bin, dirs.intermediateAssets))
 	os.mkdir (path.getrelative(dirs.bin, dirs.intermediateAssets .. "/Textures/"))
 	os.mkdir (path.getrelative(dirs.bin, dirs.intermediateAssets) .. "/Models/")
-end
-
-if not os.isdir (path.getrelative(dirs.bin, dirs.cutsceneData)) then
-	os.mkdir (path.getrelative(dirs.bin, dirs.cutsceneData))
 end
 
 if not os.isdir(dirs.settings) then 

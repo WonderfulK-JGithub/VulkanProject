@@ -23,11 +23,19 @@ namespace Wonder
     DEFINE_ID_STRUCT(PrefabId)
     DEFINE_ID_STRUCT(PrefabObjectId)
     
+    DEFINE_ID_STRUCT(SceneId)
+    DEFINE_ID_STRUCT(SceneGroupId)
+    DEFINE_ID_STRUCT(SceneObjectId)
+    
     constexpr TextureId NULL_TEXTURE{};
     constexpr ModelId NULL_MODEL{};
     constexpr MaterialId NULL_MATERIAL{};
     constexpr PrefabId NULL_PREFAB{};
     constexpr PrefabObjectId NULL_PREFAB_OBJECT{};
+    
+    constexpr SceneId NULL_SCENE{};
+    constexpr SceneGroupId NULL_SCENE_GROUP{};
+    constexpr SceneObjectId NULL_SCENE_OBJECT{};
     
     constexpr const char* ID_JSON_KEY = "id";
     constexpr const char* NAME_JSON_KEY = "name";
@@ -57,3 +65,6 @@ DEFINE_ID_HASH(Wonder::ModelId)
 DEFINE_ID_HASH(Wonder::MaterialId)
 DEFINE_ID_HASH(Wonder::PrefabId)
 DEFINE_ID_HASH(Wonder::PrefabObjectId)
+DEFINE_ID_HASH(Wonder::SceneId)
+DEFINE_ID_HASH(Wonder::SceneGroupId)
+DEFINE_ID_HASH(Wonder::SceneObjectId)

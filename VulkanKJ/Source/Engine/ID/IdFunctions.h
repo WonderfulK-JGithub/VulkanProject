@@ -10,6 +10,10 @@ namespace Wonder
     PrefabId GeneratePrefabId();
     PrefabObjectId GeneratePrefabObjectId();
     
+    SceneId GenerateSceneId();
+    SceneGroupId GenerateSceneGroupId();
+    SceneObjectId GenerateSceneObjectId();
+    
     bool IdCountersNeedSaving();
     void SaveIdCounters();
     void LoadIdCounters();

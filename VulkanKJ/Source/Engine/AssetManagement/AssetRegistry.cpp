@@ -11,6 +11,7 @@ namespace Wonder
 	static AssetRegistry<ModelAsset, ModelId> localModelRegistry;
 	static AssetRegistry<MaterialAsset, MaterialId> localMaterialRegistry;
 	static AssetRegistry<PrefabAsset, PrefabId> localPrefabRegistry;
+	static AssetRegistry<SceneAsset, SceneId> localSceneRegistry;
 }
 
 void Wonder::RegisterDefaultTextures()
@@ -38,6 +39,30 @@ void Wonder::RegisterDefaultTextures()
         testCubemap.InitEngine(TEST_CUBEMAP);
         GetTextureRegistry().RegisterAssetCopy(testCubemap,TEST_CUBEMAP,"sky3");
     }
+	
+	{
+    	TextureAsset defaultFileIcon;
+    	defaultFileIcon.InitEngine(DEFAULT_FILE_ICON);
+    	GetTextureRegistry().RegisterAssetCopy(defaultFileIcon,DEFAULT_FILE_ICON,"DefaultFileIcon");
+	}
+	
+	{
+    	TextureAsset defaultFileIcon;
+    	defaultFileIcon.InitEngine(PREFAB_FILE_ICON);
+    	GetTextureRegistry().RegisterAssetCopy(defaultFileIcon,PREFAB_FILE_ICON,"PrefabIcon");
+	}
+	
+	{
+    	TextureAsset defaultFileIcon;
+    	defaultFileIcon.InitEngine(ENGINE_ICON);
+    	GetTextureRegistry().RegisterAssetCopy(defaultFileIcon,ENGINE_ICON,"EngineIcon");
+	}
+	
+	{
+    	TextureAsset defaultFileIcon;
+    	defaultFileIcon.InitEngine(FOLDER_FILE_ICON);
+    	GetTextureRegistry().RegisterAssetCopy(defaultFileIcon,FOLDER_FILE_ICON,"FolderIcon");
+	}
 }
 
 void Wonder::RegisterDefaultModels()
@@ -305,6 +330,10 @@ void Wonder::SearchAndRegisterAllAssets()
 		{
 			localMaterialRegistry.RegisterAsset(path);
 		}
+		else if (extension == SCENE_FILE_EXTENSION)
+		{
+			localSceneRegistry.RegisterAsset(path);
+		}
 	}
 	
 	LOG_INFO("%s","Registering assets finished!");
@@ -435,4 +464,9 @@ Wonder::AssetRegistry<Wonder::MaterialAsset, Wonder::MaterialId>& Wonder::GetMat
 Wonder::AssetRegistry<Wonder::PrefabAsset, Wonder::PrefabId>& Wonder::GetPrefabRegistry()
 {
 	return localPrefabRegistry;
+}
+
+Wonder::AssetRegistry<Wonder::SceneAsset, Wonder::SceneId>& Wonder::GetSceneRegistry()
+{
+	return localSceneRegistry;
 }

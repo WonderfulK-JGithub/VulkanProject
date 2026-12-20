@@ -13,6 +13,7 @@ namespace Wonder
     static Filepath localDataPath;
     static Filepath localEngineAssetPath;
     static Filepath localIntermediateAssetPath;
+    static Filepath localLevelDataAssetPath;
     
     static Filepath localSourcePath;
     
@@ -57,6 +58,10 @@ namespace Wonder
         localIntermediateAssetPath = (executablePath / Filepath(pathsJson["intermediateAssets"].get<std::string>())).lexically_normal();
         
         LOG_DEBUG("Intermediate Asset Folder path: %s", localIntermediateAssetPath.string().c_str());
+        
+        localLevelDataAssetPath = (executablePath / Filepath(pathsJson["levelData"].get<std::string>())).lexically_normal();
+        
+        LOG_DEBUG("Level Data Asset Folder path: %s", localLevelDataAssetPath.string().c_str());
     }
 
     const Filepath& GetBinPath()
@@ -67,6 +72,11 @@ namespace Wonder
     const Filepath& GetMainAssetsPath()
     {
         return localAssetsPath;
+    }
+
+    const Filepath& GetLevelDataPath()
+    {
+        return localLevelDataAssetPath;
     }
 
     const Filepath& GetEngineAssetPath()

@@ -20,6 +20,7 @@
 #include "Document/MaterialDocument.h"
 #include "Document/ModelDocument.h"
 #include "Document/PrefabDocument.h"
+#include "Document/SceneDocument.h"
 #include "Document/TextureDocument.h"
 
 enum class MainWindowNames : uint8_t
@@ -250,6 +251,7 @@ void WonderfulEditor::MakeFileExtensionFunctions() const
     localExtensionToDocumentConstructor[Wonder::MODEL_FILE_EXTENSION] = &std::make_shared<Wonder::ModelDocument>;
     localExtensionToDocumentConstructor[Wonder::PREFAB_FILE_EXTENSION] = &std::make_shared<Wonder::PrefabDocument>;
     localExtensionToDocumentConstructor[Wonder::MATERIAL_FILE_EXTENSION] = &std::make_shared<Wonder::MaterialDocument>;
+    localExtensionToDocumentConstructor[Wonder::SCENE_FILE_EXTENSION] = &std::make_shared<Wonder::SceneDocument>;
     
     localExtensionToDefaultData[Wonder::TEXTURE_FILE_EXTENSION] = [](const char* aFilename)
     {
@@ -279,6 +281,12 @@ void WonderfulEditor::MakeFileExtensionFunctions() const
             {"myMaterialType",Wonder::MaterialType::Mesh}
         };
     };
+    localExtensionToDefaultData[Wonder::SCENE_FILE_EXTENSION] = [](const char* aFilename)
+    {
+        nlohmann::json json;
+        Wonder::SceneAsset::MakeDefault(aFilename).SaveToJson(json,aFilename);
+        return json;
+    };
     
     localExtensionToRegisterFunction[Wonder::TEXTURE_FILE_EXTENSION] = [](const Filepath& aFilepath)
     {
@@ -295,6 +303,10 @@ void WonderfulEditor::MakeFileExtensionFunctions() const
     localExtensionToRegisterFunction[Wonder::MATERIAL_FILE_EXTENSION] = [](const Filepath& aFilepath)
     {
         Wonder::GetMaterialRegistry().RegisterAsset(aFilepath);
+    };
+    localExtensionToRegisterFunction[Wonder::SCENE_FILE_EXTENSION] = [](const Filepath& aFilepath)
+    {
+        Wonder::GetSceneRegistry().RegisterAsset(aFilepath);
     };
 }
 

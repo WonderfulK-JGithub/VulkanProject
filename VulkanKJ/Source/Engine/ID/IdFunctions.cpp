@@ -10,48 +10,74 @@ namespace Wonder
 {
     static bool localIdCountersNeedSaving{};
     
-    static uint64_t localTextureIdCounter{1};
-    static uint64_t localModelIdCounter{1};
-    static uint64_t localMaterialIdCounter{1};
-    static uint64_t localPrefabIdCounter{1};
+    // static uint64_t localTextureIdCounter{1};
+    // static uint64_t localModelIdCounter{1};
+    // static uint64_t localMaterialIdCounter{1};
+    // static uint64_t localPrefabIdCounter{1};
+    
+    static uint64_t localIdCounter{20};
 }
 
 Wonder::TextureId Wonder::GenerateTextureId()
 {
-    Wonder::TextureId newId{localTextureIdCounter};
-    localTextureIdCounter++;
+    Wonder::TextureId newId{localIdCounter};
+    localIdCounter++;
     localIdCountersNeedSaving = true;
     return newId;
 }
 
 Wonder::ModelId Wonder::GenerateModelId()
 {
-    Wonder::ModelId newId{localModelIdCounter};
-    localModelIdCounter++;
+    Wonder::ModelId newId{localIdCounter};
+    localIdCounter++;
     localIdCountersNeedSaving = true;
     return newId;
 }
 
 Wonder::MaterialId Wonder::GenerateMaterialId()
 {
-    Wonder::MaterialId newId{localMaterialIdCounter};
-    localMaterialIdCounter++;
+    Wonder::MaterialId newId{localIdCounter};
+    localIdCounter++;
     localIdCountersNeedSaving = true;
     return newId;
 }
 
 Wonder::PrefabId Wonder::GeneratePrefabId()
 {
-    Wonder::PrefabId newId{localPrefabIdCounter};
-    localPrefabIdCounter++;
+    Wonder::PrefabId newId{localIdCounter};
+    localIdCounter++;
     localIdCountersNeedSaving = true;
     return newId;
 }
 
 Wonder::PrefabObjectId Wonder::GeneratePrefabObjectId()
 {
-    Wonder::PrefabObjectId newId{localPrefabIdCounter};
-    localPrefabIdCounter++;
+    Wonder::PrefabObjectId newId{localIdCounter};
+    localIdCounter++;
+    localIdCountersNeedSaving = true;
+    return newId;
+}
+
+Wonder::SceneId Wonder::GenerateSceneId()
+{
+    Wonder::SceneId newId{localIdCounter};
+    localIdCounter++;
+    localIdCountersNeedSaving = true;
+    return newId;
+}
+
+Wonder::SceneGroupId Wonder::GenerateSceneGroupId()
+{
+    Wonder::SceneGroupId newId{localIdCounter};
+    localIdCounter++;
+    localIdCountersNeedSaving = true;
+    return newId;
+}
+
+Wonder::SceneObjectId Wonder::GenerateSceneObjectId()
+{
+    Wonder::SceneObjectId newId{localIdCounter};
+    localIdCounter++;
     localIdCountersNeedSaving = true;
     return newId;
 }
@@ -66,10 +92,7 @@ void Wonder::SaveIdCounters()
     const Filepath idCountersFilepath = FileFunctions::GetAppdataPath() / "IdCounters.json";
     
     const nlohmann::json idCountersJson{
-        {"localTextureIdCounter",localTextureIdCounter},
-        {"localModelIdCounter",localModelIdCounter},
-        {"localMaterialIdCounter",localMaterialIdCounter},
-        {"localPrefabIdCounter",localPrefabIdCounter}
+        {"localIdCounter",localIdCounter},
     };
     
     FileFunctions::SaveFileFromJson(idCountersFilepath, idCountersJson);
@@ -95,8 +118,5 @@ void Wonder::LoadIdCounters()
         TO_ASSIGN = JSON[NAME];\
     }
     
-    localTextureIdCounter = idCountersJson["localTextureIdCounter"];
-    localModelIdCounter = idCountersJson["localModelIdCounter"];
-    localMaterialIdCounter = idCountersJson["localMaterialIdCounter"];
-    SAFE_JSON_ASSIGN(idCountersJson, "localPrefabIdCounter",localPrefabIdCounter)
+    SAFE_JSON_ASSIGN(idCountersJson, "localIdCounter",localIdCounter)
 }

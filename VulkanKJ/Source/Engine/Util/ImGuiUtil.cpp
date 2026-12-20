@@ -223,6 +223,35 @@ uint8_t Wonder::ImGuiUtil::DisplayTextureReferenceEdit(TextureId& aId)
 	return DisplayAssetReferenceEdit(aId.id, TEXTURE_FILE_EXTENSION);
 }
 
+uint8_t Wonder::ImGuiUtil::DisplayPrefabReferenceEdit(PrefabId& aId)
+{
+	assetExistFunction = [](const IdType aId)
+	{
+		return GetPrefabRegistry().AssetExists(PrefabId(aId));
+	};
+	assetNameFunction = [](const IdType aId)
+	{
+		return GetPrefabRegistry().GetNameFromID(PrefabId(aId));
+	};
+	assetPathFunction = [](const IdType aId)
+	{
+		return GetPrefabRegistry().GetAssetFilePath(PrefabId(aId));
+	};
+
+	assetIdFunction = [](const char* aName)
+	{
+		return GetPrefabRegistry().GetIDFromName(aName).id;
+	};
+
+	allIdsAndNamesFunction = []()
+	{
+		auto& map = GetPrefabRegistry().GetIdToNameMap();
+		return std::tuple{reinterpret_cast<const IdType*>(map.dataKeys()), map.data(), map.size()};
+	};
+
+	return DisplayAssetReferenceEdit(aId.id, TEXTURE_FILE_EXTENSION);
+}
+
 void Wonder::ImGuiUtil::DrawFieldBox(const char* aFieldText)
 {
 	constexpr ImVec2 rectOffset{ 5.f, 5.f };
