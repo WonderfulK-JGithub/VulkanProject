@@ -36,6 +36,7 @@ namespace ECS
 		Wonder::LayerIndex layer{};
 		EntityID parent = INVALID_ENTITY;
 		EntityID headEntity = INVALID_ENTITY;
+		EntityID rootEntity = INVALID_ENTITY;
 		Wonder::PrefabObjectId prefabObjectId;
 	};
 	

@@ -101,10 +101,10 @@ namespace ECS
 	};
 
 	Entity CreateEntity(bool aIsStatic = false, Wonder::LayerIndex aLayer = 0,Wonder::PrefabObjectId aPrefabObjectId = Wonder::NULL_PREFAB_OBJECT,
-		ECS::EntityID aHeadEntity = INVALID_ENTITY,std::string_view aName = "Undefined");
+		ECS::EntityID aHeadEntity = INVALID_ENTITY,EntityID rootEntity = INVALID_ENTITY,std::string_view aName = "Undefined");
 	Entity CreateEntity(bool aIsStatic, Wonder::LayerIndex aLayer, EntityID aID,
 		Wonder::PrefabObjectId aPrefabObjectId = Wonder::NULL_PREFAB_OBJECT,ECS::EntityID aHeadEntity = INVALID_ENTITY,
-		std::string_view aName = "Undefined");
+		EntityID rootEntity = INVALID_ENTITY, std::string_view aName = "Undefined");
 	void DeleteEntityFast(EntityID aEntity);
 	void DeleteEntity(Entity aEntity);
 	void DeleteEntity(EntityID aEntity);

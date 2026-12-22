@@ -11,11 +11,15 @@
 #include <IconFontHeaders/IconsLucide.h>
 #include <ID/IdFunctions.h>
 #include <Input/KeyboardInput.h>
+#include <Input/MouseInput.h>
 #include <Math/MathConstants.h>
+#include <Math/VectorUtil.h>
 #include <Util/ImGuiUtil.h>
 
 #include "EditorGlobals.h"
 #include "Util/DocumentCommon.h"
+
+constexpr const char* SCENE_OBJECT_PAYLOAD_TYPE = "SceneObject";
 
 void Wonder::SceneDocument::Init(const Filepath& aFilePath)
 {
@@ -68,10 +72,9 @@ void Wonder::SceneDocument::Update([[maybe_unused]] float aDeltaTime)
     
     ECS::ECSScope ecsScope{&myEcs};
     
-    
-    
     myClearSelectionOnClick = (ImGui::GetIO().KeyCtrl || ImGui::GetIO().KeyShift) == false;
     myDeselectIfSelected = ImGui::GetIO().KeyCtrl;
+    PickingCheck();
     
     myCameraController.Update(myPanelInfos[static_cast<uint32_t>(PanelNames::Viewport)] & PanelFlag_Hovered);
     myLineGrid.MakeLines(glm::xyz(myCameraController.GetTransform()[3]),10);
@@ -85,6 +88,7 @@ void Wonder::SceneDocument::Update([[maybe_unused]] float aDeltaTime)
         mySceneObjectInfo.needsClusterGeneration.clear();
         mySceneObjectInfo.needsClusterGeneration.resize(Engine::GetInstance().GetSwapchainFrames().size(),true);
     }
+    
     myCameraController.SetProjection(myEditorViewport.GetViewportSize().x,myEditorViewport.GetViewportSize().y);
     PrepareRenderInfo();
     myEditorViewport.RenderViewport(mySceneObjectInfo);
@@ -128,6 +132,10 @@ void Wonder::SceneDocument::Update([[maybe_unused]] float aDeltaTime)
             
             myObjectSelection.ClearSelection();
         }
+        else if (myEditScene.AccessSceneGroups().contains(mySelectedGroup) && mySelectedGroup != myEditScene.AccessRootSceneGroup().id)
+        {
+            RemoveGroup(mySelectedGroup);
+        }
     }
     
     
@@ -144,9 +152,14 @@ void Wonder::SceneDocument::Close()
 
 void Wonder::SceneDocument::Save()
 {
+    for (const auto& deletedGroupId : myRemovedGroups | std::views::keys)
+    {
+        myEditScene.DeleteGroupFile(deletedGroupId);
+    }
+    
     for (uint32_t i = 0; i < myEditScene.AccessSceneGroups().size(); ++i)
     {
-        myEditScene.SaveGroup(myEditScene.AccessSceneGroups().dataKeys()[i]);
+        myEditScene.SaveGroupFile(myEditScene.AccessSceneGroups().dataKeys()[i]);
     }
     
     GetSceneRegistry().AccessAssetFromID(mySceneId) = myEditScene;
@@ -178,7 +191,7 @@ void Wonder::SceneDocument::CommandRemoveSceneObject(SceneObjectId aSceneObjectI
 
 void Wonder::SceneDocument::CommandReAddSceneObject(SceneObjectId aSceneObjectId)
 {
-    auto it = myRemovedObjects.find(aSceneObjectId);
+    const auto it = myRemovedObjects.find(aSceneObjectId);
     
     if (it == myRemovedObjects.end())
     {
@@ -199,6 +212,53 @@ void Wonder::SceneDocument::CommandUpdateSceneObject(const SceneObject& aSceneOb
 {
     myEditScene.AccessSceneObjects().at(aSceneObject.id) = aSceneObject;
     SetOrAddObjectEntity(aSceneObject);
+    myReferenceScene = myEditScene;
+}
+
+void Wonder::SceneDocument::CommandObjectSwapGroup(SceneGroupId aNewGroupId, SceneObjectId aObjectId)
+{
+    auto& oldGroup = myEditScene.AccessSceneGroups().at(myObjectToGroup.at(aObjectId));
+    oldGroup.attachedObjects.erase(aObjectId);
+    
+    auto& newGroup = myEditScene.AccessSceneGroups().at(aNewGroupId);
+    newGroup.attachedObjects.insert(aObjectId);
+    
+    myObjectToGroup[aObjectId] = aNewGroupId;
+    myReferenceScene = myEditScene;
+}
+
+void Wonder::SceneDocument::CommandRemoveSceneGroup(SceneGroupId aSceneGroupId)
+{
+    auto& sceneGroups = myEditScene.AccessSceneGroups();
+    auto it = sceneGroups.find(aSceneGroupId);
+    
+    if (it == nullptr)
+    {
+        LOG_WARNING("Command RemoveSceneGroup (SceneDocument) could not find %u in sceneGroups",aSceneGroupId);
+        return;
+    }
+    
+    sceneGroups.at(it->parentGroupId).attachedGroups.erase(aSceneGroupId);
+    myRemovedGroups.insert({aSceneGroupId,*it});
+    sceneGroups.erase(aSceneGroupId);
+    
+    myReferenceScene = myEditScene;
+}
+
+void Wonder::SceneDocument::CommandReAddSceneGroup(SceneGroupId aSceneGroupId)
+{
+    const auto it = myRemovedGroups.find(aSceneGroupId);
+    
+    if (it == myRemovedGroups.end())
+    {
+        LOG_WARNING("Command ReAddSceneGroup (SceneDocument) could not find %u in myRemovedGroups",aSceneGroupId.id);
+        return;
+    }
+    
+    myEditScene.AccessSceneGroups().at(it->second.parentGroupId).attachedGroups.insert(aSceneGroupId);
+    myEditScene.AccessSceneGroups().emplace(aSceneGroupId,it->second);
+    myRemovedGroups.erase(aSceneGroupId);
+    
     myReferenceScene = myEditScene;
 }
 
@@ -229,6 +289,34 @@ std::shared_ptr<Command> Wonder::SceneDocument::MakeUpdateObjectCommand(const Sc
     return std::make_shared<UpdateCommand<SceneObject>>(this,FUNNY_NUMBER_UINT,aBefore,aAfter,updateCommand);
 }
 
+std::shared_ptr<Command> Wonder::SceneDocument::MakeObjectSwapGroupCommand(SceneGroupId aBefore, SceneGroupId aAfter,
+    SceneObjectId aSceneObjectId)
+{
+    auto updateCommand = [](void* aSceneDocument,IdType aSceneObjectId,const SceneGroupId& aGroupId)
+    {
+        static_cast<SceneDocument*>(aSceneDocument)->CommandObjectSwapGroup(aGroupId,SceneObjectId{aSceneObjectId});
+    };
+    
+    return std::make_shared<UpdateCommand<SceneGroupId>>(this,aSceneObjectId.id,aBefore,aAfter,updateCommand);
+}
+
+std::shared_ptr<Command> Wonder::SceneDocument::MakeAddRemoveGroupCommand(SceneGroupId aSceneGroupId, bool wasAdded)
+{
+    auto removeCommand = [](void* aSceneDocument,IdType aSceneGroupId)
+    {
+        static_cast<SceneDocument*>(aSceneDocument)->CommandRemoveSceneGroup(SceneGroupId{aSceneGroupId});
+    };
+    auto reAddCommand = [](void* aSceneDocument,IdType aSceneGroupId)
+    {
+        static_cast<SceneDocument*>(aSceneDocument)->CommandReAddSceneGroup(SceneGroupId{aSceneGroupId});
+    };
+    
+    auto undoCommand = wasAdded ? removeCommand : reAddCommand;
+    auto redoCommand = wasAdded ? reAddCommand : removeCommand;
+    
+    return std::make_shared<IdCommand>(this,aSceneGroupId.id,undoCommand,redoCommand);
+}
+
 void Wonder::SceneDocument::AddObject(SceneObject aSceneObject, SceneGroupId aGroupId)
 {
     myEditScene.AccessSceneGroups().at(aGroupId).attachedObjects.insert(aSceneObject.id);
@@ -239,7 +327,7 @@ void Wonder::SceneDocument::AddObject(SceneObject aSceneObject, SceneGroupId aGr
     myReferenceScene = myEditScene;
 }
 
-void Wonder::SceneDocument::RemoveObject(SceneObjectId aSceneObjectId)
+void Wonder::SceneDocument::RemoveObject(SceneObjectId aSceneObjectId,bool aParentGroupIsBeingDeleted)
 {
     auto& sceneObjects = myEditScene.AccessSceneObjects();
     auto it = sceneObjects.find(aSceneObjectId);
@@ -252,14 +340,18 @@ void Wonder::SceneDocument::RemoveObject(SceneObjectId aSceneObjectId)
     
     myRemovedObjects.insert({aSceneObjectId,*it});
     sceneObjects.erase(aSceneObjectId);
-    myEditScene.AccessSceneGroups().at(myObjectToGroup.at(aSceneObjectId)).attachedObjects.erase(aSceneObjectId);
+    
+    if (aParentGroupIsBeingDeleted == false)
+    {
+        myEditScene.AccessSceneGroups().at(myObjectToGroup.at(aSceneObjectId)).attachedObjects.erase(aSceneObjectId);
+    }
     
     ECS::DeleteEntity(aSceneObjectId.id);
 }
 
 void Wonder::SceneDocument::SetOrAddObjectEntity(const SceneObject& aSceneObject)
 {
-    ECS::Entity entity{aSceneObject.id.id};
+    const ECS::Entity entity{aSceneObject.id.id};
     if (entity.IsValid())
     {
         *entity.GetTransform() = aSceneObject.transform;
@@ -269,6 +361,32 @@ void Wonder::SceneDocument::SetOrAddObjectEntity(const SceneObject& aSceneObject
     {
         ECS::Instantiate(GetPrefabRegistry().AccessAssetFromID(aSceneObject.prefabId),aSceneObject.transform,aSceneObject.id.id);
     }
+}
+
+void Wonder::SceneDocument::RemoveGroup(SceneGroupId aGroupId)
+{
+    SceneGroup& groupToDelete = myEditScene.AccessSceneGroups().at(aGroupId);
+    
+    for (uint32_t i = 0; i < groupToDelete.attachedGroups.size(); ++i)
+    {
+        RemoveGroup(groupToDelete.attachedGroups.at(i));
+    }
+
+    for (uint32_t i = 0; i < groupToDelete.attachedObjects.size(); ++i)
+    {
+        SceneObjectId objectId = groupToDelete.attachedObjects[i];
+        RemoveObject(objectId,true);
+        
+        myCommandManager.AddPendingCommand(MakeAddRemoveObjectCommand(objectId,false));
+    }
+    
+    myEditScene.AccessSceneGroups().at(groupToDelete.parentGroupId).attachedGroups.erase(groupToDelete.id);
+    
+    myRemovedGroups.insert({aGroupId,groupToDelete});
+    myEditScene.AccessSceneGroups().erase(aGroupId);
+    
+    myCommandManager.AddPendingCommand(MakeAddRemoveGroupCommand(aGroupId,false));
+    
 }
 
 void Wonder::SceneDocument::GenerateSubDocks()
@@ -310,13 +428,13 @@ void Wonder::SceneDocument::DisplayNameEdit()
         ImGuiUtil::ThickSeparator(3.f);
         return;
     }
-	
-    SceneObjectId id = SceneObjectId{selectionList[0].headEntityId};
+
+    const SceneObjectId id = SceneObjectId{selectionList[0].headEntityId};
     auto& selectedObject = myEditScene.AccessSceneObjects().at(id);
 	
     ImGui::TextUnformatted("Name");
     ImGui::SameLine();
-    uint8_t info = ImGuiUtil::DisplayTextInput("##name",selectedObject.name);
+    const uint8_t info = ImGuiUtil::DisplayTextInput("##name",selectedObject.name);
     
     if ((info & InfoFlag_EditEnded) != 0u)
     {
@@ -342,8 +460,6 @@ void Wonder::SceneDocument::DisplayTRSEdit()
 	uint8_t info = 0;
 	if (ImGuiUtil::PropertyTable::PropertyHeader("Transform"))
 	{
-		Goose::TransformTRS startTrs = trs;
-		
 		ImGui::TextUnformatted("Position");
 		ImGui::SameLine();
 		info |= ImGuiUtil::DisplayDragFloat3("##pos",&trs.translation.x,0.05f);
@@ -466,9 +582,14 @@ void Wonder::SceneDocument::DisplayHierarchyGroup(SceneGroupId aGroupId)
         treeNodeFlags |= ImGuiTreeNodeFlags_Selected;
     }
     
-    bool open = ImGui::TreeNodeEx(stringBuffer, treeNodeFlags);
-	
-    bool hovered = ImGui::IsItemHovered();
+    if (sceneGroup.attachedObjects.empty() && sceneGroup.attachedGroups.empty())
+    {
+        treeNodeFlags |= ImGuiTreeNodeFlags_Leaf;
+    }
+
+    const bool open = ImGui::TreeNodeEx(stringBuffer, treeNodeFlags);
+
+    const bool hovered = ImGui::IsItemHovered();
     myAnyHierarchyGroupHovered |= hovered;
     
     if (ImGui::IsItemClicked())
@@ -476,6 +597,8 @@ void Wonder::SceneDocument::DisplayHierarchyGroup(SceneGroupId aGroupId)
         mySelectedGroup = aGroupId;
         myObjectSelection.ClearSelection();
     }
+    
+    HierarchyDropTarget(sceneGroup);
     
     if (open)
     {
@@ -489,9 +612,67 @@ void Wonder::SceneDocument::DisplayHierarchyGroup(SceneGroupId aGroupId)
             ImGuiUtil::ThickSeparator(2.f);
         }
         
+        int multiSelectIndex  = 0;
+        bool isMultiSelecting = false;
         for (uint32_t i = 0; i < sceneGroup.attachedObjects.size(); ++i)
         {
-            DisplayHierarchyObject(sceneGroup.attachedObjects[i]);
+            bool objectWasSelected = DisplayHierarchyObject(sceneGroup.attachedObjects[i]);
+            
+            if (objectWasSelected && ImGui::GetIO().KeyShift)
+            {
+                isMultiSelecting = true;
+            }
+				
+            if (isMultiSelecting == false)
+            {
+                multiSelectIndex++;
+            }
+        }
+        
+        if (isMultiSelecting)
+        {
+            bool addAbove                   = false;
+            bool addBelow                   = false;
+            ECS::EntityReference secondLastAdded = myObjectSelection.GetSecondLastAdded();
+            for (int i = multiSelectIndex - 1; i >= 0; --i)
+            {
+                if (sceneGroup.attachedObjects[i].id == secondLastAdded.headEntityId)
+                {
+                    addAbove = true;
+                    break;
+                }
+            }
+            for (int i = multiSelectIndex + 1; i < static_cast<int>(sceneGroup.attachedObjects.size()); ++i)
+            {
+                if (sceneGroup.attachedObjects[i].id == secondLastAdded.headEntityId)
+                {
+                    addBelow = true;
+                    break;
+                }
+            }
+
+            if (addAbove)
+            {
+                for (int i = multiSelectIndex - 1; i >= 0; --i)
+                {
+                    if (sceneGroup.attachedObjects[i].id == secondLastAdded.headEntityId)
+                    {
+                        break;
+                    }
+                    myObjectSelection.AddToSelection({.headEntityId = sceneGroup.attachedObjects[i].id,.prefabObjectId = NULL_PREFAB_OBJECT});
+                }
+            }
+            else if (addBelow)
+            {
+                for (int i = multiSelectIndex + 1; i < static_cast<int>(sceneGroup.attachedObjects.size()); ++i)
+                {
+                    if (sceneGroup.attachedObjects[i].id == secondLastAdded.headEntityId)
+                    {
+                        break;
+                    }
+                    myObjectSelection.AddToSelection({.headEntityId = sceneGroup.attachedObjects[i].id,.prefabObjectId = NULL_PREFAB_OBJECT});
+                }
+            }
         }
         
         ImGui::TreePop();
@@ -502,7 +683,139 @@ void Wonder::SceneDocument::DisplayHierarchyGroup(SceneGroupId aGroupId)
         ImGui::OpenPopup("HierarchyGroupPopup");
     }
 	
+    DisplayGroupClickPopup(aGroupId);
+}
+
+bool Wonder::SceneDocument::DisplayHierarchyObject(SceneObjectId aObjectId)
+{
+    const SceneObject& sceneObject = myEditScene.AccessSceneObjects().at(aObjectId);
+    const ECS::EntityReference reference = ECS::EntityReference{.headEntityId = aObjectId.id,.prefabObjectId = NULL_PREFAB_OBJECT};
+    
+    char stringBuffer[256];
+	
+    sprintf_s(stringBuffer, ICON_LC_BOX " %s", sceneObject.name.c_str());
+	
+    int treeNodeFlags = ImGuiTreeNodeFlags_OpenOnDoubleClick | ImGuiTreeNodeFlags_OpenOnArrow | ImGuiTreeNodeFlags_SpanAvailWidth
+    | ImGuiTreeNodeFlags_Leaf;
+
+    const bool selected = myObjectSelection.Contains(reference);
+    
+    if (selected)
+    {
+        treeNodeFlags |= ImGuiTreeNodeFlags_Selected;
+    }
+
+    const bool open = ImGui::TreeNodeEx(stringBuffer, treeNodeFlags);
+
+    const bool hovered = ImGui::IsItemHovered();
+    myAnyHierarchyObjectHovered |= hovered;
+    
+    bool becameSelected = false;
+    if (ImGui::IsItemClicked())
+    {
+        if (myClearSelectionOnClick)
+        {
+            myObjectSelection.ClearSelection();
+        }
+        
+        if (myDeselectIfSelected && selected)
+        {
+            myObjectSelection.RemoveFromSelection(reference);
+        }
+        else
+        {
+            myObjectSelection.AddToSelection(reference);
+            becameSelected = true;
+        }
+    }
+    
+    if (ImGui::BeginDragDropSource())
+    {
+        ImGui::SetDragDropPayload(SCENE_OBJECT_PAYLOAD_TYPE,&aObjectId,sizeof(SceneObjectId),ImGuiDragDropFlags_None);
+        ImGui::TextUnformatted(sceneObject.name.c_str());
+        
+        ImGui::EndDragDropSource();
+    }
+    
+    if (open)
+    {
+        ImGui::TreePop();
+    }
+    
+    return becameSelected;
+}
+
+void Wonder::SceneDocument::HierarchyDropTarget(SceneGroup& aGroup)
+{
+    const ImGuiPayload* payload = ImGui::GetDragDropPayload();
+    
+    if (payload != nullptr)
+    {
+        if (payload->IsDataType(PREFAB_FILE_EXTENSION))
+        {
+            if (ImGui::BeginDragDropTarget())
+            {
+                if (ImGui::AcceptDragDropPayload(PREFAB_FILE_EXTENSION) != nullptr)
+                {
+                    const FilePath filePath = static_cast<char*>(payload->Data);
+                    const std::string prefabName = filePath.filename().replace_extension().string();
+                    const PrefabId prefabId = GetPrefabRegistry().GetIDFromName(prefabName.c_str());
+                
+                    SceneObject newObject;
+                    newObject.id = GenerateSceneObjectId();
+                    newObject.name = prefabName;
+                    newObject.prefabId = prefabId;
+            
+                    AddObject(newObject,aGroup.id);
+            
+                    myCommandManager.Add(MakeAddRemoveObjectCommand(newObject.id,true));
+                }
+            
+            
+                ImGui::EndDragDropTarget();
+            }
+        }
+        else if (payload->IsDataType(SCENE_OBJECT_PAYLOAD_TYPE))
+        {
+            if (ImGui::BeginDragDropTarget())
+            {
+                if (ImGui::AcceptDragDropPayload(SCENE_OBJECT_PAYLOAD_TYPE) != nullptr)
+                {
+                    auto& selection = myObjectSelection.GetSelection();
+                    for (uint32_t i = 0; i < selection.size(); ++i)
+                    {
+                        SceneObjectId objectId = SceneObjectId{selection[i].headEntityId};
+                        
+                        SceneGroupId oldGroupId = myObjectToGroup.at(objectId);
+                        
+                        if (oldGroupId == aGroup.id)
+                        {
+                            LOG_DEBUG("Dragged %u into the same group", objectId.id);
+                            continue;
+                        }
+                        
+                        auto& oldGroup = myEditScene.AccessSceneGroups().at(oldGroupId);
+                        oldGroup.attachedObjects.erase(objectId);
+                        aGroup.attachedObjects.insert(objectId);
+    
+                        myObjectToGroup[objectId] = aGroup.id;
+            
+                        myCommandManager.AddPendingCommand(MakeObjectSwapGroupCommand(oldGroupId,aGroup.id,objectId));
+                    }
+                }
+            
+            
+                ImGui::EndDragDropTarget();
+            }
+        }
+    }
+}
+
+void Wonder::SceneDocument::DisplayGroupClickPopup(SceneGroupId aGroupId)
+{
     bool openAddObjectPopup{};
+    
+    auto& sceneGroups = myEditScene.AccessSceneGroups();
     
     if (ImGui::BeginPopup("HierarchyGroupPopup"))
     {
@@ -513,8 +826,11 @@ void Wonder::SceneDocument::DisplayHierarchyGroup(SceneGroupId aGroupId)
             newGroup.name = "Group " + std::to_string(sceneGroups.size());
             newGroup.parentGroupId = aGroupId;
             
-            sceneGroup.attachedGroups.insert(newGroup.id);
+            sceneGroups.at(aGroupId).attachedGroups.insert(newGroup.id);
             sceneGroups.emplace(newGroup.id,newGroup);
+            
+            myCommandManager.Add(MakeAddRemoveGroupCommand(newGroup.id,true));
+            myReferenceScene = myEditScene;
             
             ImGui::CloseCurrentPopup();
         }
@@ -574,51 +890,82 @@ void Wonder::SceneDocument::DisplayHierarchyGroup(SceneGroupId aGroupId)
     }
 }
 
-void Wonder::SceneDocument::DisplayHierarchyObject(SceneObjectId aObjectId)
+void Wonder::SceneDocument::PickingCheck()
 {
-    SceneObject& sceneObject = myEditScene.AccessSceneObjects().at(aObjectId);
-    const ECS::EntityReference reference = ECS::EntityReference{.headEntityId = aObjectId.id,.prefabObjectId = NULL_PREFAB_OBJECT};
-    
-    char stringBuffer[256];
+    myPickedObjectThisFrame = false;
 	
-    sprintf_s(stringBuffer, ICON_LC_BOX " %s", sceneObject.name.c_str());
+	const ImVec2 mousePosScreen = ImGui::GetMousePos();
+	const glm::ivec2 mousePos(static_cast<int>(mousePosScreen.x) - myEditorViewport.GetViewportPosition().x,
+								 static_cast<int>(mousePosScreen.y) - myEditorViewport.GetViewportPosition().y);
 	
-    int treeNodeFlags = ImGuiTreeNodeFlags_OpenOnDoubleClick | ImGuiTreeNodeFlags_OpenOnArrow | ImGuiTreeNodeFlags_SpanAvailWidth
-    | ImGuiTreeNodeFlags_Leaf;
-    
-    bool selected = myObjectSelection.Contains(reference);
-    
-    if (selected)
-    {
-        treeNodeFlags |= ImGuiTreeNodeFlags_Selected;
-    }
-    
-    bool open = ImGui::TreeNodeEx(stringBuffer, treeNodeFlags);
+	if (MouseInput::IsButtonPressed(MouseInput::MouseButton::Left) && 
+		myPanelInfos[static_cast<uint32_t>(PanelNames::Viewport)] & PanelFlag_Hovered && myGizmo.IsOver() == false)
+	{
+		myDragSelectStart = mousePos;
+		myDragSelectScreenStart = mousePosScreen;
+		myIsDragSelecting = true;
+	    mySelectedGroup = NULL_SCENE_GROUP;
+		
+		ECS::Entity clickedEntity =  myEditorViewport.GetSelectedEntity(mySceneObjectInfo,mousePos);
+		
+		if (myClearSelectionOnClick)
+		{
+			myObjectSelection.ClearSelection();
+		}
+		
+		if (clickedEntity.IsValid())
+		{
+			const ECS::EntityReference reference = {.headEntityId = clickedEntity.GetID(),.prefabObjectId = NULL_PREFAB_OBJECT};
+			
+			if (myDeselectIfSelected && myObjectSelection.Contains(reference))
+			{
+				myObjectSelection.RemoveFromSelection(reference);
+			}
+			else
+			{
+				myObjectSelection.AddToSelection(reference);
+			}
+		}
+		
+		myPickedObjectThisFrame = true;
+	}
 	
-    bool hovered = ImGui::IsItemHovered();
-    myAnyHierarchyObjectHovered |= hovered;
-    
-    if (ImGui::IsItemClicked())
-    {
-        if (myClearSelectionOnClick)
-        {
-            myObjectSelection.ClearSelection();
-        }
-        
-        if (myDeselectIfSelected && selected)
-        {
-            myObjectSelection.RemoveFromSelection(reference);
-        }
-        else
-        {
-            myObjectSelection.AddToSelection(reference);
-        }
-    }
-    
-    if (open)
-    {
-        ImGui::TreePop();
-    }
+	if (myIsDragSelecting)
+	{
+		ImDrawList* drawList = ImGui::GetForegroundDrawList();
+		const ImVec2 start   = myDragSelectScreenStart;
+		const ImVec2 end     = mousePosScreen;
+
+		drawList->AddRect(start, end, ImGui::GetColorU32(IM_COL32(0, 130, 216, 255)));      // Border
+		drawList->AddRectFilled(start, end, ImGui::GetColorU32(IM_COL32(0, 130, 216, 50))); // Background
+	}
+	
+	if (MouseInput::IsButtonReleased(MouseInput::MouseButton::Left) && myIsDragSelecting)
+	{
+		if (GetManhattanDistance(
+		static_cast<glm::ivec2>(myDragSelectStart),static_cast<glm::ivec2>(mousePos)) > 20)
+		{
+			std::vector<ECS::EntityID> selectedEntityIds = myEditorViewport.GetRectSelectedEntities(
+			mySceneObjectInfo,myDragSelectStart,mousePos);
+
+			for (auto& selectedEntityId : selectedEntityIds)
+			{
+				ECS::Entity entity{ selectedEntityId };
+				const ECS::EntityReference reference = {.headEntityId = entity.GetID(),.prefabObjectId = NULL_PREFAB_OBJECT};
+			
+				if (myDeselectIfSelected && myObjectSelection.Contains(reference))
+				{
+					myObjectSelection.RemoveFromSelection(reference);
+				}
+				else
+				{
+					myObjectSelection.AddToSelection(reference);
+				}
+			}
+		}
+		
+		myIsDragSelecting = false;
+	}
 }
 
 void Wonder::SceneDocument::PrepareRenderInfo()
@@ -629,5 +976,5 @@ void Wonder::SceneDocument::PrepareRenderInfo()
     mySceneObjectInfo.instances.ClearInstances();
     mySceneObjectInfo.pointLights.clear();
 
-    AddECSObjectInfo(mySceneObjectInfo,myObjectSelection);
+    AddECSObjectInfo(mySceneObjectInfo,myObjectSelection,true);
 }

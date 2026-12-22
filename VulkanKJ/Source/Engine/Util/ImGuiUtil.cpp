@@ -602,7 +602,11 @@ uint8_t Wonder::ImGuiUtil::DisplayDragFloat(const char* label, float* v, const f
 		info |= InfoFlag_Editing;
 	}
 	
-	*v = std::clamp(*v, v_min, v_max);
+	if (v_min < v_max)
+	{
+		*v = std::clamp(*v, v_min, v_max);
+	}
+	
 	if (initial != *v)
 	{
 		info |= InfoFlag_ChangedValue;
@@ -647,7 +651,10 @@ uint8_t Wonder::ImGuiUtil::DisplayDragFloat2(const char* label, float* v, const 
 	}
 	for (uint32_t i = 0; i < 2; ++i)
 	{
-		v[i] = std::clamp(v[i], v_min, v_max);
+		if (v_min < v_max)
+		{
+			v[i] = std::clamp(v[i], v_min, v_max);
+		}
 		
 		if (initial[i] != v[i])
 		{
@@ -680,7 +687,10 @@ uint8_t Wonder::ImGuiUtil::DisplayDragFloat3(const char* label, float* v, const 
 	}
 	for (uint32_t i = 0; i < 3; ++i)
 	{
-		v[i] = std::clamp(v[i], v_min, v_max);
+		if (v_min < v_max)
+		{
+			v[i] = std::clamp(v[i], v_min, v_max);
+		}
 		
 		if (initial[i] != v[i])
 		{
@@ -709,7 +719,10 @@ uint8_t Wonder::ImGuiUtil::DisplayDragFloat4(const char* label, float* v, const 
 	}
 	for (uint32_t i = 0; i < 4; ++i)
 	{
-		v[i] = std::clamp(v[i], v_min, v_max);
+		if (v_min < v_max)
+		{
+			v[i] = std::clamp(v[i], v_min, v_max);
+		}
 		
 		if (initial[i] != v[i])
 		{

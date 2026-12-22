@@ -136,7 +136,7 @@ void Wonder::CommandManager::ResolvePendingCommands()
 
 			for (auto& command : myPendingCommands)
 			{
-				multiCommand->AddCommand(multiCommand);
+				multiCommand->AddCommand(command);
 			}
             
 			Add(multiCommand);

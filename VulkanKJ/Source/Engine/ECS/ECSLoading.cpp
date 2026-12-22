@@ -7,7 +7,7 @@
 
 namespace ECS
 {
-    static void InstantiateChildren(const Wonder::PrefabAsset& aPrefab, const EntityID aHeadEntityId,
+    static void InstantiateChildren(const Wonder::PrefabAsset& aPrefab, const EntityID aHeadEntityId,const EntityID aRootEntityId,
         const glm::mat4x4& aTransform, const EntityID aParentEntityID, const Wonder::PrefabObjectId aParentObjectId)
     {
         auto& prefabObjects = aPrefab.GetPrefabObjects();
@@ -20,7 +20,7 @@ namespace ECS
             const bool isStatic            = false;
             const Wonder::LayerIndex layer = 0;
 
-            const EntityID childEntityId = ECS::CreateEntity(isStatic, layer,childObjectId,aHeadEntityId).GetID();
+            const EntityID childEntityId = ECS::CreateEntity(isStatic, layer,childObjectId,aHeadEntityId,aRootEntityId).GetID();
             globalCurrentECS->referenceToIdMap.insert_or_assign(ECS::EntityReference{.headEntityId = aHeadEntityId,.prefabObjectId = childObjectId},childEntityId);
             AssignParentToEntity(childEntityId,aParentEntityID);
             
@@ -41,7 +41,7 @@ namespace ECS
                 
                 if (otherPrefab.GetPrefabObjects().size() > 1)
                 {
-                    InstantiateChildren(otherPrefab,childEntityId,childTransform,childEntityId,childObjectId);
+                    InstantiateChildren(otherPrefab,childEntityId,aRootEntityId,childTransform,childEntityId,childObjectId);
                 }
             }
             else
@@ -53,7 +53,7 @@ namespace ECS
                 
                 if (parentToChildMap.contains(childObjectId))
                 {
-                    InstantiateChildren(aPrefab,aHeadEntityId,childTransform,childEntityId,childObjectId);
+                    InstantiateChildren(aPrefab,aHeadEntityId,aRootEntityId,childTransform,childEntityId,childObjectId);
                 }
             }
         }
@@ -79,7 +79,7 @@ namespace ECS
         const bool isStatic            = false;
         const Wonder::LayerIndex layer = 0;
 
-        ECS::CreateEntity(isStatic, layer,aHeadEntityId,aPrefab.GetHeadObjectId()).GetID();
+        ECS::CreateEntity(isStatic, layer,aHeadEntityId,aPrefab.GetHeadObjectId(),INVALID_ENTITY,aHeadEntityId).GetID();
         
         {
             *ECS::Entity(aHeadEntityId).GetTransform() = aTransform;
@@ -92,7 +92,7 @@ namespace ECS
         
         if (prefabObjects.size() > 1)
         {
-            InstantiateChildren(aPrefab,aHeadEntityId,aTransform,aHeadEntityId,aPrefab.GetHeadObjectId());
+            InstantiateChildren(aPrefab,aHeadEntityId,aHeadEntityId,aTransform,aHeadEntityId,aPrefab.GetHeadObjectId());
         }
     }
 

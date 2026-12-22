@@ -1102,7 +1102,7 @@ void Wonder::PrefabDocument::PrepareRenderInfo()
 	mySceneObjectInfo.instances.ClearInstances();
 	mySceneObjectInfo.pointLights.clear();
 
-	AddECSObjectInfo(mySceneObjectInfo,myObjectSelection);
+	AddECSObjectInfo(mySceneObjectInfo,myObjectSelection,false);
 }
 
 void Wonder::PrefabDocument::PickingCheck()

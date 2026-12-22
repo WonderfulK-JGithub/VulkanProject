@@ -71,6 +71,7 @@ void Wonder::SceneAsset::LoadAllGroups()
         SceneGroup group;
         group.name = groupJson["name"].get<std::string>();
         group.parentGroupId.id = groupJson["parentGroupId"];
+        group.id.id = groupJson["id"];
 
         for (auto& objectJson : groupJson["attachedObjects"])
         {
@@ -120,11 +121,12 @@ void Wonder::SceneAsset::LoadAllGroups()
     }
 }
 
-void Wonder::SceneAsset::SaveGroup(SceneGroupId aGroupId)
+void Wonder::SceneAsset::SaveGroupFile(SceneGroupId aGroupId)
 {
     const SceneGroup& group = mySceneGroups.at(aGroupId);
     
     nlohmann::json groupJson;
+    groupJson["id"] = group.id.id;
     groupJson["parentGroupId"] = group.parentGroupId.id;
     groupJson["name"] = group.name.c_str();
     {
@@ -149,6 +151,16 @@ void Wonder::SceneAsset::SaveGroup(SceneGroupId aGroupId)
     
     Filepath groupPath = mySceneDataDirectory / (std::to_string(aGroupId.id) + SCENE_GROUP_FILE_EXTENSION);
     FileFunctions::SaveFileFromJson(groupPath, groupJson);
+}
+
+void Wonder::SceneAsset::DeleteGroupFile(const SceneGroupId aGroupId) const
+{
+    Filepath groupPath = mySceneDataDirectory / (std::to_string(aGroupId.id) + SCENE_GROUP_FILE_EXTENSION);
+    
+    if (exists(groupPath))
+    {
+        std::filesystem::remove(groupPath);
+    }
 }
 
 Goose::VectorSet<Wonder::SceneGroupId> Wonder::SceneAsset::GetChangedGroups(const SceneAsset& aOther)

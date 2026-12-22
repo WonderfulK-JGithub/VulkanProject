@@ -38,7 +38,8 @@ namespace Wonder
         void CreateRootIfMissing();
         
         void LoadAllGroups();
-        void SaveGroup(SceneGroupId aGroupId);
+        void SaveGroupFile(SceneGroupId aGroupId);
+        void DeleteGroupFile(SceneGroupId aGroupId) const;
         
         Goose::VectorSet<SceneGroupId> GetChangedGroups(const SceneAsset& aOther);
         

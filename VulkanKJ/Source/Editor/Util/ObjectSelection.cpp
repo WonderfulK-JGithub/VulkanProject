@@ -25,11 +25,13 @@ void Wonder::ObjectSelection::AddToSelection(ECS::EntityReference aSelection)
 
 void Wonder::ObjectSelection::RemoveFromSelection(ECS::EntityReference aSelection)
 {
-    mySelection.erase(aSelection);
-    
-    if (mySelectedTopObjects.contains(aSelection))
+    if (mySelection.try_erase(aSelection) == false)
     {
-        mySelectedTopObjects.erase(aSelection);
+        return;
+    }
+    
+    if (mySelectedTopObjects.try_erase(aSelection))
+    {
         RemovedChildRecursion(ECS::GetEntityFromReference(aSelection).GetID(),aSelection.headEntityId);
     }
     

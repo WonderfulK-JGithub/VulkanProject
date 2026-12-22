@@ -14,6 +14,7 @@ namespace Wonder
 {
     static const ObjectSelection* localCurrentObjectSelection;
     static SceneRenderer::SceneObjectInfo* localCurrentSceneObjectInfo;
+    static bool localIsSceneDocument{};
 }
 
 void Wonder::DisplayLightSettingsEdit(SceneRenderer::LightSettings& aLightSettings)
@@ -34,10 +35,11 @@ void Wonder::DisplayLightSettingsEdit(SceneRenderer::LightSettings& aLightSettin
     ImGuiUtil::DisplayMaterialReferenceEdit(aLightSettings.skyboxMaterial);
 }
 
-void Wonder::AddECSObjectInfo(SceneRenderer::SceneObjectInfo& aObjectInfo,const ObjectSelection& aObjectSelection)
+void Wonder::AddECSObjectInfo(SceneRenderer::SceneObjectInfo& aObjectInfo,const ObjectSelection& aObjectSelection,bool aIsSceneDocument)
 {
     localCurrentObjectSelection = &aObjectSelection;
     localCurrentSceneObjectInfo = &aObjectInfo;
+    localIsSceneDocument = aIsSceneDocument;
     
     Internal::AddECSModels();
     Internal::AddECSPointLights();
@@ -59,15 +61,24 @@ void Wonder::Internal::AddECSModels()
 			
             Vulkan::ModelInstance modelInstance;
             modelInstance.transform = transform;
+            modelInstance.selected = 0;
             
-            if (localCurrentObjectSelection->Contains({.headEntityId = entityRecord.headEntity,.prefabObjectId = aEntities[i].GetPrefabObjectId()}))
+            if (localIsSceneDocument)
             {
-                modelInstance.selected = 1;
+                if (localCurrentObjectSelection->Contains({.headEntityId = entityRecord.rootEntity,.prefabObjectId = NULL_PREFAB_OBJECT}))
+                {
+                    modelInstance.selected = 1;
+                }
             }
             else
             {
-                modelInstance.selected = 0;
+                if (localCurrentObjectSelection->Contains({.headEntityId = entityRecord.headEntity,.prefabObjectId = aEntities[i].GetPrefabObjectId()}))
+                {
+                    modelInstance.selected = 1;
+                }
             }
+            
+            ECS::Entity selectableEntity = localIsSceneDocument ? entityRecord.rootEntity: aEntities[i].GetID();
 			
             if (GetModelRegistry().AssetExists(modelComponent.modelId) && GetMaterialRegistry().AssetExists(modelComponent.materialId))
             {
@@ -76,7 +87,7 @@ void Wonder::Internal::AddECSModels()
                 for (uint32_t meshIndex = 0; meshIndex < modelAsset.GetMeshes().size(); ++meshIndex)
                 {
                     localCurrentSceneObjectInfo->instances.AddInstance(modelComponent.materialId,modelAsset.GetMeshes()[meshIndex].id,modelInstance,
-                        aEntities[i].GetID());
+                        selectableEntity.GetID());
                 }
             }
         }

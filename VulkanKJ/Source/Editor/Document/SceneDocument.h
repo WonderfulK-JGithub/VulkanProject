@@ -31,14 +31,22 @@ namespace Wonder
         void CommandRemoveSceneObject(SceneObjectId aSceneObjectId);
         void CommandReAddSceneObject(SceneObjectId aSceneObjectId);
         void CommandUpdateSceneObject(const SceneObject& aSceneObject);
+        void CommandObjectSwapGroup(SceneGroupId aNewGroupId,SceneObjectId aObjectId);
+        
+        void CommandRemoveSceneGroup(SceneGroupId aSceneGroupId);
+        void CommandReAddSceneGroup(SceneGroupId aSceneGroupId);
 
     protected:
         std::shared_ptr<Command> MakeAddRemoveObjectCommand(SceneObjectId aSceneObjectId,bool wasAdded);
         std::shared_ptr<Command> MakeUpdateObjectCommand(const SceneObject& aBefore,const SceneObject& aAfter);
+        std::shared_ptr<Command> MakeObjectSwapGroupCommand(SceneGroupId aBefore,SceneGroupId aAfter,SceneObjectId aSceneObjectId);
+        std::shared_ptr<Command> MakeAddRemoveGroupCommand(SceneGroupId aSceneGroupId,bool wasAdded);
         
         void AddObject(SceneObject aSceneObject,SceneGroupId aGroupId);
-        void RemoveObject(SceneObjectId aSceneObjectId);
+        void RemoveObject(SceneObjectId aSceneObjectId,bool aParentGroupIsBeingDeleted = false);
         void SetOrAddObjectEntity(const SceneObject& aSceneObject);
+        
+        void RemoveGroup(SceneGroupId aGroupId);
         
         void GenerateSubDocks() override;
         
@@ -47,7 +55,12 @@ namespace Wonder
         
         void DisplayHierarchy();
         void DisplayHierarchyGroup(SceneGroupId aGroupId);
-        void DisplayHierarchyObject(SceneObjectId aObjectId);
+        bool DisplayHierarchyObject(SceneObjectId aObjectId);
+        
+        void HierarchyDropTarget(SceneGroup& aGroup);
+        void DisplayGroupClickPopup(SceneGroupId aGroupId);
+        
+        void PickingCheck();
         
         void PrepareRenderInfo();
 
@@ -65,11 +78,16 @@ namespace Wonder
         SceneAsset myEditScene;
         SceneAsset myReferenceScene;
         std::unordered_map<SceneObjectId,SceneObject> myRemovedObjects;
+        std::unordered_map<SceneGroupId,SceneGroup> myRemovedGroups;
         std::unordered_map<SceneObjectId,SceneGroupId> myObjectToGroup;
         
         ImGuiWindowFlags myWindowFlags{};
         SceneId mySceneId{};
         
+        glm::ivec2 myDragSelectStart;
+        ImVec2 myDragSelectScreenStart;
+        bool myIsDragSelecting{};
+        bool myPickedObjectThisFrame{};
         bool myAnyHierarchyGroupHovered{};
         bool myAnyHierarchyObjectHovered{};
         bool myClearSelectionOnClick{};

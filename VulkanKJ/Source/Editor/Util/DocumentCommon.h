@@ -12,7 +12,7 @@ namespace Wonder
     class ObjectSelection;
     void DisplayLightSettingsEdit(SceneRenderer::LightSettings& aLightSettings);
     
-    void AddECSObjectInfo(SceneRenderer::SceneObjectInfo& aObjectInfo,const ObjectSelection& aObjectSelection);
+    void AddECSObjectInfo(SceneRenderer::SceneObjectInfo& aObjectInfo,const ObjectSelection& aObjectSelection,bool aIsSceneDocument);
 
     namespace Internal
     {
