@@ -79,10 +79,10 @@ namespace Wonder
         glm::ivec2 myDragSelectStart;
         ImVec2 myDragSelectScreenStart;
         bool myIsDragSelecting{};
+        bool myPickedObjectThisFrame{};
         
         bool myAnyHierarchyObjectHovered{};
         bool myClearSelectionOnClick{};
-        bool myPickedObjectThisFrame{};
         bool myRemoveOnSelectIfSelected{};
         
         ECS::EntityID myPrefabHeadEntityId{123};

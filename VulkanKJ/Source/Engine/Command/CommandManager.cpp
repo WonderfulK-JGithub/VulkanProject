@@ -1,5 +1,7 @@
 #include "CommandManager.h"
 
+#include "GenericCommands/MultiCommand.h"
+
 void Wonder::CommandManager::SetFunctions(const std::function<void(const std::shared_ptr<Command>& aCommand)>& aOnUndo,
 	const std::function<void(const std::shared_ptr<Command>& aCommand)>& aOnAddRedo, const std::function<void()>& aOnRemovedCommands)
 {
@@ -113,6 +115,35 @@ void Wonder::CommandManager::SetSaveCommandCount()
 bool Wonder::CommandManager::IsSameAsLastSave() const
 {
 	return myCommandSinceLastSave == myCurrentCommand;
+}
+
+void Wonder::CommandManager::AddPendingCommand(const std::shared_ptr<Command>& aCommand)
+{
+	myPendingCommands.push_back(aCommand);
+}
+
+void Wonder::CommandManager::ResolvePendingCommands()
+{
+	if (myPendingCommands.empty() == false)
+	{
+		if (myPendingCommands.size() == 1)
+		{
+			Add(myPendingCommands.front());
+		}
+		else
+		{
+			std::shared_ptr<MultiCommand> multiCommand = std::make_shared<MultiCommand>();
+
+			for (auto& command : myPendingCommands)
+			{
+				multiCommand->AddCommand(multiCommand);
+			}
+            
+			Add(multiCommand);
+		}
+        
+		myPendingCommands.clear();
+	}
 }
 
 void Wonder::CommandManager::ClearQueue()

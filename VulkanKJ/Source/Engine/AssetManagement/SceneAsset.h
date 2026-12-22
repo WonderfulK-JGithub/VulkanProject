@@ -40,8 +40,13 @@ namespace Wonder
         void LoadAllGroups();
         void SaveGroup(SceneGroupId aGroupId);
         
+        Goose::VectorSet<SceneGroupId> GetChangedGroups(const SceneAsset& aOther);
+        
         Goose::MappedVector<SceneObjectId,SceneObject>& AccessSceneObjects();
         Goose::MappedVector<SceneGroupId,SceneGroup>& AccessSceneGroups();
+        
+        const Goose::MappedVector<SceneObjectId,SceneObject>& GetSceneObjects() const;
+        const Goose::MappedVector<SceneGroupId,SceneGroup>& GetSceneGroups() const;
         
         SceneGroup& AccessRootSceneGroup();
     private:

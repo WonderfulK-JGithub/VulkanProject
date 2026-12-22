@@ -95,6 +95,17 @@ namespace ECS
             InstantiateChildren(aPrefab,aHeadEntityId,aTransform,aHeadEntityId,aPrefab.GetHeadObjectId());
         }
     }
+
+    void LoadScene(const Wonder::SceneAsset& aScene)
+    {
+        auto& sceneObjects = aScene.GetSceneObjects();
+        auto& prefabRegistry = Wonder::GetPrefabRegistry();
+        for (uint32_t i = 0; i < sceneObjects.size(); ++i)
+        {
+            const Wonder::SceneObject& sceneObject = sceneObjects.data()[i];
+            Instantiate(prefabRegistry.AccessAssetFromID(sceneObject.prefabId),sceneObject.transform,sceneObject.id.id);
+        }
+    }
 }
 
 

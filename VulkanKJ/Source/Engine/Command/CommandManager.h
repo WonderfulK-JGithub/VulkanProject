@@ -25,12 +25,16 @@ namespace Wonder
 		void SetSaveCommandCount();
 		bool IsSameAsLastSave() const;
 		
+		void AddPendingCommand(const std::shared_ptr<Command>& aCommand);
+		void ResolvePendingCommands();
+		
 		void ClearQueue();
 		
 		std::vector<std::shared_ptr<Command>>& AccessCommands();
 
 	private:
 		std::vector<std::shared_ptr<Command>> myCommands;
+		std::vector<std::shared_ptr<Command>> myPendingCommands;
 		std::function<void(const std::shared_ptr<Command>& aCommand)> myOnAddRedo;
 		std::function<void(const std::shared_ptr<Command>& aCommand)> myOnUndo;
 		std::function<void()> myOnRemovedCommands;

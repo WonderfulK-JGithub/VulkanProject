@@ -11,8 +11,8 @@ namespace Goose
 {
     struct TransformTRS
     {
-        glm::vec3 translation;
-        glm::vec3 rotation;
+        glm::vec3 translation{};
+        glm::vec3 rotation{};
         glm::vec3 scale{1.f,1.f,1.f};
     };
     

@@ -8,6 +8,7 @@ void Wonder::SceneAsset::Init(const nlohmann::json& aJson)
 {
     myId = SceneId(aJson[ID_JSON_KEY]);
     mySceneDataDirectory = GetLevelDataPath() / aJson[NAME_JSON_KEY];
+    myRootSceneGroupId.id = aJson["myRootSceneGroupId"];
     
     if (std::filesystem::exists(mySceneDataDirectory) == false)
     {
@@ -146,8 +147,63 @@ void Wonder::SceneAsset::SaveGroup(SceneGroupId aGroupId)
         }
     }
     
-    Filepath groupPath = GetLevelDataPath() / std::to_string(aGroupId.id);
+    Filepath groupPath = mySceneDataDirectory / (std::to_string(aGroupId.id) + SCENE_GROUP_FILE_EXTENSION);
     FileFunctions::SaveFileFromJson(groupPath, groupJson);
+}
+
+Goose::VectorSet<Wonder::SceneGroupId> Wonder::SceneAsset::GetChangedGroups(const SceneAsset& aOther)
+{
+    Goose::VectorSet<Wonder::SceneGroupId> changedGroups;
+
+    auto areGroupsEqual = [&](const SceneGroup& aGroupSelf,const SceneGroup& aGroupOther)
+    {
+        if (aGroupSelf.attachedObjects.size() != aGroupOther.attachedObjects.size())
+        {
+            return false;
+        }
+
+        for (uint32_t i = 0; i < aGroupOther.attachedObjects.size(); ++i)
+        {
+            SceneObjectId objectId = aGroupOther.attachedObjects[i];
+            
+            if (objectId != aGroupSelf.attachedObjects[i])
+            {
+                return false;
+            }
+            
+            // Todo: finish the function
+        }
+        
+        return true;
+    };
+    
+    for (uint32_t groupIndex = 0; groupIndex < aOther.mySceneGroups.size(); ++groupIndex)
+    {
+        Wonder::SceneGroupId groupId = aOther.mySceneGroups.dataKeys()[groupIndex];
+        if (mySceneGroups.contains(groupId) == false)
+        {
+            changedGroups.insert(groupId);
+            continue;
+        }
+        
+        auto& groupOther = aOther.mySceneGroups.data()[groupIndex];
+        auto& groupSelf = mySceneGroups.data()[groupIndex];
+        
+        if (groupOther.parentGroupId != groupSelf.parentGroupId)
+        {
+            changedGroups.insert(groupId);
+            changedGroups.insert(groupOther.parentGroupId);
+            changedGroups.insert(groupSelf.parentGroupId);
+        }
+
+        if (areGroupsEqual(groupOther,groupSelf) == false)
+        {
+            changedGroups.insert(groupId);
+            continue;
+        }
+    }
+    
+    return changedGroups;
 }
 
 Goose::MappedVector<Wonder::SceneObjectId, Wonder::SceneObject>& Wonder::SceneAsset::AccessSceneObjects()
@@ -156,6 +212,16 @@ Goose::MappedVector<Wonder::SceneObjectId, Wonder::SceneObject>& Wonder::SceneAs
 }
 
 Goose::MappedVector<Wonder::SceneGroupId, Wonder::SceneGroup>& Wonder::SceneAsset::AccessSceneGroups()
+{
+    return mySceneGroups;
+}
+
+const Goose::MappedVector<Wonder::SceneObjectId, Wonder::SceneObject>& Wonder::SceneAsset::GetSceneObjects() const
+{
+    return mySceneObjects;
+}
+
+const Goose::MappedVector<Wonder::SceneGroupId, Wonder::SceneGroup>& Wonder::SceneAsset::GetSceneGroups() const
 {
     return mySceneGroups;
 }
