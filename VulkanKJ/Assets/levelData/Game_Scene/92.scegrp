@@ -1,0 +1,27 @@
+{
+  "attachedObjects": [
+    {
+      "id": 78,
+      "name": "New_Prefab",
+      "prefabId": 20,
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "translation": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  ],
+  "id": 92,
+  "name": "Group 3",
+  "parentGroupId": 55
+}

@@ -35,25 +35,37 @@ namespace Wonder
         
         void CommandRemoveSceneGroup(SceneGroupId aSceneGroupId);
         void CommandReAddSceneGroup(SceneGroupId aSceneGroupId);
+        void CommandUpdateSceneGroup(const SceneGroup& aSceneGroup);
+        void CommandGroupSwapGroup(SceneGroupId aNewParentGroupId,SceneGroupId aGroupId);
 
     protected:
         std::shared_ptr<Command> MakeAddRemoveObjectCommand(SceneObjectId aSceneObjectId,bool wasAdded);
         std::shared_ptr<Command> MakeUpdateObjectCommand(const SceneObject& aBefore,const SceneObject& aAfter);
         std::shared_ptr<Command> MakeObjectSwapGroupCommand(SceneGroupId aBefore,SceneGroupId aAfter,SceneObjectId aSceneObjectId);
+        
         std::shared_ptr<Command> MakeAddRemoveGroupCommand(SceneGroupId aSceneGroupId,bool wasAdded);
+        std::shared_ptr<Command> MakeUpdateGroupCommand(const SceneGroup& aBefore,const SceneGroup& aAfter);
+        std::shared_ptr<Command> MakeGroupSwapGroupCommand(SceneGroupId aBefore,SceneGroupId aAfter,SceneGroupId aSceneGroupId);
         
         void AddObject(SceneObject aSceneObject,SceneGroupId aGroupId);
         void RemoveObject(SceneObjectId aSceneObjectId,bool aParentGroupIsBeingDeleted = false);
         void SetOrAddObjectEntity(const SceneObject& aSceneObject);
+        void DuplicateSelectedObjects();
         
+        void AddGroup(const SceneGroup& aSceneGroup,SceneGroupId aParentGroupId);
         void RemoveGroup(SceneGroupId aGroupId);
+        void DuplicateGroup(SceneGroupId aGroupIdToDuplicate,SceneGroupId aParentGroupId);
         
         void GenerateSubDocks() override;
         
+        void DisplayGroupEdit();
         void DisplayNameEdit();
         void DisplayTRSEdit();
         
+        void DisplayGizmoEdit();
+        
         void DisplayHierarchy();
+        void DisplayGroupAttachments(const SceneGroup& aSceneGroup);
         void DisplayHierarchyGroup(SceneGroupId aGroupId);
         bool DisplayHierarchyObject(SceneObjectId aObjectId);
         

@@ -12,6 +12,7 @@
 #include <ID/IdFunctions.h>
 #include <Input/KeyboardInput.h>
 #include <Input/MouseInput.h>
+#include <Math/Conversions.h>
 #include <Math/MathConstants.h>
 #include <Math/VectorUtil.h>
 #include <Util/ImGuiUtil.h>
@@ -20,6 +21,7 @@
 #include "Util/DocumentCommon.h"
 
 constexpr const char* SCENE_OBJECT_PAYLOAD_TYPE = "SceneObject";
+constexpr const char* SCENE_GROUP_PAYLOAD_TYPE = "SceneGroup";
 
 void Wonder::SceneDocument::Init(const Filepath& aFilePath)
 {
@@ -93,6 +95,7 @@ void Wonder::SceneDocument::Update([[maybe_unused]] float aDeltaTime)
     PrepareRenderInfo();
     myEditorViewport.RenderViewport(mySceneObjectInfo);
 	
+	DisplayGizmoEdit();
     ImGui::End();
     
     ImGui::Begin(myPanelNames[static_cast<uint32_t>(PanelNames::Hierarchy)].c_str(),nullptr,myWindowFlags);
@@ -102,9 +105,20 @@ void Wonder::SceneDocument::Update([[maybe_unused]] float aDeltaTime)
     
     ImGui::Begin(myPanelNames[static_cast<uint32_t>(PanelNames::Properties)].c_str(),nullptr,myWindowFlags);
     SetPanelInfo(myPanelInfos[static_cast<uint32_t>(PanelNames::Properties)]);
+    DisplayGroupEdit();
     DisplayNameEdit();
     DisplayTRSEdit();
     ImGui::End();
+	
+	if (ImGui::GetIO().WantTextInput == false)
+	{
+		myGizmo.SettingsInputUpdate();
+	}
+	
+	if (KeyboardInput::IsKeyPressed(KeyboardInput::Keycode::F))
+	{
+		myCameraController.SetFocusPoint(myObjectSelection.GetCenterPosition());
+	}
     
     if (KeyboardInput::IsKeyDown(KeyboardInput::Keycode::Control) && KeyboardInput::IsKeyPressed(KeyboardInput::Keycode::Z))
     {
@@ -135,9 +149,22 @@ void Wonder::SceneDocument::Update([[maybe_unused]] float aDeltaTime)
         else if (myEditScene.AccessSceneGroups().contains(mySelectedGroup) && mySelectedGroup != myEditScene.AccessRootSceneGroup().id)
         {
             RemoveGroup(mySelectedGroup);
+        	mySelectedGroup = NULL_SCENE_GROUP;
         }
     }
     
+    if (KeyboardInput::IsKeyDown(KeyboardInput::Keycode::Control) && KeyboardInput::IsKeyPressed(KeyboardInput::Keycode::D))
+    {
+        if (myObjectSelection.IsEmpty() == false)
+        {
+            DuplicateSelectedObjects();
+        }
+        else if (mySelectedGroup != NULL_SCENE_GROUP)
+        {
+            const SceneGroup& groupToDuplicate = myEditScene.AccessSceneGroups().at(mySelectedGroup);
+            DuplicateGroup(groupToDuplicate.id, groupToDuplicate.parentGroupId);
+        }
+    }
     
     myCommandManager.ResolvePendingCommands();
 }
@@ -215,7 +242,7 @@ void Wonder::SceneDocument::CommandUpdateSceneObject(const SceneObject& aSceneOb
     myReferenceScene = myEditScene;
 }
 
-void Wonder::SceneDocument::CommandObjectSwapGroup(SceneGroupId aNewGroupId, SceneObjectId aObjectId)
+void Wonder::SceneDocument::CommandObjectSwapGroup(const SceneGroupId aNewGroupId, const SceneObjectId aObjectId)
 {
     auto& oldGroup = myEditScene.AccessSceneGroups().at(myObjectToGroup.at(aObjectId));
     oldGroup.attachedObjects.erase(aObjectId);
@@ -262,13 +289,32 @@ void Wonder::SceneDocument::CommandReAddSceneGroup(SceneGroupId aSceneGroupId)
     myReferenceScene = myEditScene;
 }
 
-std::shared_ptr<Command> Wonder::SceneDocument::MakeAddRemoveObjectCommand(SceneObjectId aSceneObjectId,bool wasAdded)
+void Wonder::SceneDocument::CommandUpdateSceneGroup(const SceneGroup& aSceneGroup)
 {
-    auto removeCommand = [](void* aSceneDocument,IdType aSceneObjectId)
+    myEditScene.AccessSceneGroups().at(aSceneGroup.id) = aSceneGroup;
+    myReferenceScene = myEditScene;
+}
+
+void Wonder::SceneDocument::CommandGroupSwapGroup(SceneGroupId aNewParentGroupId, SceneGroupId aGroupId)
+{
+	SceneGroup& groupToMove = myEditScene.AccessSceneGroups().at(aGroupId);
+	SceneGroup& oldGroup = myEditScene.AccessSceneGroups().at(groupToMove.parentGroupId);
+	oldGroup.attachedGroups.erase(aGroupId);
+    
+	SceneGroup& newGroup = myEditScene.AccessSceneGroups().at(aNewParentGroupId);
+	newGroup.attachedGroups.insert(aGroupId);
+    
+	groupToMove.parentGroupId = aNewParentGroupId;
+	myReferenceScene = myEditScene;
+}
+
+std::shared_ptr<Command> Wonder::SceneDocument::MakeAddRemoveObjectCommand(SceneObjectId aSceneObjectId, const bool wasAdded)
+{
+    auto removeCommand = [](void* aSceneDocument, const IdType aSceneObjectId)
     {
         static_cast<SceneDocument*>(aSceneDocument)->CommandRemoveSceneObject(SceneObjectId{aSceneObjectId});
     };
-    auto reAddCommand = [](void* aSceneDocument,IdType aSceneObjectId)
+    auto reAddCommand = [](void* aSceneDocument, const IdType aSceneObjectId)
     {
         static_cast<SceneDocument*>(aSceneDocument)->CommandReAddSceneObject(SceneObjectId{aSceneObjectId});
     };
@@ -292,7 +338,7 @@ std::shared_ptr<Command> Wonder::SceneDocument::MakeUpdateObjectCommand(const Sc
 std::shared_ptr<Command> Wonder::SceneDocument::MakeObjectSwapGroupCommand(SceneGroupId aBefore, SceneGroupId aAfter,
     SceneObjectId aSceneObjectId)
 {
-    auto updateCommand = [](void* aSceneDocument,IdType aSceneObjectId,const SceneGroupId& aGroupId)
+    auto updateCommand = [](void* aSceneDocument, const IdType aSceneObjectId,const SceneGroupId& aGroupId)
     {
         static_cast<SceneDocument*>(aSceneDocument)->CommandObjectSwapGroup(aGroupId,SceneObjectId{aSceneObjectId});
     };
@@ -300,13 +346,13 @@ std::shared_ptr<Command> Wonder::SceneDocument::MakeObjectSwapGroupCommand(Scene
     return std::make_shared<UpdateCommand<SceneGroupId>>(this,aSceneObjectId.id,aBefore,aAfter,updateCommand);
 }
 
-std::shared_ptr<Command> Wonder::SceneDocument::MakeAddRemoveGroupCommand(SceneGroupId aSceneGroupId, bool wasAdded)
+std::shared_ptr<Command> Wonder::SceneDocument::MakeAddRemoveGroupCommand(SceneGroupId aSceneGroupId, const bool wasAdded)
 {
-    auto removeCommand = [](void* aSceneDocument,IdType aSceneGroupId)
+    auto removeCommand = [](void* aSceneDocument, const IdType aSceneGroupId)
     {
         static_cast<SceneDocument*>(aSceneDocument)->CommandRemoveSceneGroup(SceneGroupId{aSceneGroupId});
     };
-    auto reAddCommand = [](void* aSceneDocument,IdType aSceneGroupId)
+    auto reAddCommand = [](void* aSceneDocument, const IdType aSceneGroupId)
     {
         static_cast<SceneDocument*>(aSceneDocument)->CommandReAddSceneGroup(SceneGroupId{aSceneGroupId});
     };
@@ -315,6 +361,27 @@ std::shared_ptr<Command> Wonder::SceneDocument::MakeAddRemoveGroupCommand(SceneG
     auto redoCommand = wasAdded ? reAddCommand : removeCommand;
     
     return std::make_shared<IdCommand>(this,aSceneGroupId.id,undoCommand,redoCommand);
+}
+
+std::shared_ptr<Command> Wonder::SceneDocument::MakeUpdateGroupCommand(const SceneGroup& aBefore, const SceneGroup& aAfter)
+{
+    auto updateCommand = [](void* aSceneDocument,IdType,const SceneGroup& aSceneGroup)
+    {
+        static_cast<SceneDocument*>(aSceneDocument)->CommandUpdateSceneGroup(aSceneGroup);
+    };
+    
+    return std::make_shared<UpdateCommand<SceneGroup>>(this,FUNNY_NUMBER_UINT,aBefore,aAfter,updateCommand);
+}
+
+std::shared_ptr<Command> Wonder::SceneDocument::MakeGroupSwapGroupCommand(SceneGroupId aBefore, SceneGroupId aAfter,
+	SceneGroupId aSceneGroupId)
+{
+	auto updateCommand = [](void* aSceneDocument, const IdType aSceneObjectId,const SceneGroupId& aGroupId)
+	{
+		static_cast<SceneDocument*>(aSceneDocument)->CommandGroupSwapGroup(aGroupId,SceneGroupId{aSceneObjectId});
+	};
+    
+	return std::make_shared<UpdateCommand<SceneGroupId>>(this,aSceneGroupId.id,aBefore,aAfter,updateCommand);
 }
 
 void Wonder::SceneDocument::AddObject(SceneObject aSceneObject, SceneGroupId aGroupId)
@@ -327,7 +394,7 @@ void Wonder::SceneDocument::AddObject(SceneObject aSceneObject, SceneGroupId aGr
     myReferenceScene = myEditScene;
 }
 
-void Wonder::SceneDocument::RemoveObject(SceneObjectId aSceneObjectId,bool aParentGroupIsBeingDeleted)
+void Wonder::SceneDocument::RemoveObject(SceneObjectId aSceneObjectId, const bool aParentGroupIsBeingDeleted)
 {
     auto& sceneObjects = myEditScene.AccessSceneObjects();
     auto it = sceneObjects.find(aSceneObjectId);
@@ -363,6 +430,31 @@ void Wonder::SceneDocument::SetOrAddObjectEntity(const SceneObject& aSceneObject
     }
 }
 
+void Wonder::SceneDocument::DuplicateSelectedObjects()
+{
+    auto oldSelection = myObjectSelection.GetSelection();
+    myObjectSelection.ClearSelection();
+            
+    for (uint32_t i = 0; i < oldSelection.size(); ++i)
+    {
+        SceneObjectId idToDuplicate = SceneObjectId{oldSelection[i].headEntityId};
+        SceneObject duplicatedObject = myEditScene.AccessSceneObjects().at(idToDuplicate);
+        duplicatedObject.id = GenerateSceneObjectId();
+                
+        AddObject(duplicatedObject,myObjectToGroup.at(idToDuplicate));
+        myCommandManager.AddPendingCommand(MakeAddRemoveObjectCommand(duplicatedObject.id,true));
+        myObjectSelection.AddToSelection(ECS::EntityReference{.headEntityId = idToDuplicate.id,.prefabObjectId = NULL_PREFAB_OBJECT});
+    }
+}
+
+void Wonder::SceneDocument::AddGroup(const SceneGroup& aSceneGroup, const SceneGroupId aParentGroupId)
+{
+    auto& sceneGroups = myEditScene.AccessSceneGroups();
+    sceneGroups.at(aParentGroupId).attachedGroups.insert(aSceneGroup.id);
+    sceneGroups.emplace(aSceneGroup.id,aSceneGroup);
+    myReferenceScene = myEditScene;
+}
+
 void Wonder::SceneDocument::RemoveGroup(SceneGroupId aGroupId)
 {
     SceneGroup& groupToDelete = myEditScene.AccessSceneGroups().at(aGroupId);
@@ -389,6 +481,33 @@ void Wonder::SceneDocument::RemoveGroup(SceneGroupId aGroupId)
     
 }
 
+void Wonder::SceneDocument::DuplicateGroup(const SceneGroupId aGroupIdToDuplicate, const SceneGroupId aParentGroupId)
+{
+    const SceneGroup& groupToDuplicate = myEditScene.AccessSceneGroups().at(aGroupIdToDuplicate);
+    SceneGroup newGroup = groupToDuplicate;
+    newGroup.id = GenerateSceneGroupId();
+    newGroup.parentGroupId = aParentGroupId;
+    newGroup.attachedGroups.clear();
+    newGroup.attachedObjects.clear();
+    
+    AddGroup(newGroup,aParentGroupId);
+    myCommandManager.AddPendingCommand(MakeAddRemoveGroupCommand(newGroup.id,true));
+    
+    for (uint32_t i = 0; i < groupToDuplicate.attachedGroups.size(); ++i)
+    {
+        DuplicateGroup(groupToDuplicate.attachedGroups[i],newGroup.id);
+    }
+
+    for (uint32_t i = 0; i < groupToDuplicate.attachedObjects.size(); ++i)
+    {
+        SceneObjectId idToDuplicate = groupToDuplicate.attachedObjects[i];
+        SceneObject duplicatedObject = myEditScene.AccessSceneObjects().at(idToDuplicate);
+        duplicatedObject.id = GenerateSceneObjectId();
+        AddObject(duplicatedObject,newGroup.id);
+        myCommandManager.AddPendingCommand(MakeAddRemoveObjectCommand(duplicatedObject.id,true));
+    }
+}
+
 void Wonder::SceneDocument::GenerateSubDocks()
 {
     const ImGuiID imGuiID     = ImGui::GetID(myImGuiName.GetString());
@@ -413,9 +532,33 @@ void Wonder::SceneDocument::GenerateSubDocks()
     ImGui::DockBuilderFinish(dockSpaceId);
 }
 
+void Wonder::SceneDocument::DisplayGroupEdit()
+{
+    if (myObjectSelection.IsEmpty() == false || mySelectedGroup == NULL_SCENE_GROUP)
+    {
+        return;
+    }
+    
+    auto& selectedGroup = myEditScene.AccessSceneGroups().at(mySelectedGroup);
+    
+    ImGui::Text("%s [id: %llu]",selectedGroup.name.c_str(),selectedGroup.id.id);
+    
+    ImGui::TextUnformatted("Name");
+    ImGui::SameLine();
+    const uint8_t info = ImGuiUtil::DisplayTextInput("##name",selectedGroup.name);
+    
+    if ((info & InfoFlag_EditEnded) != 0u)
+    {
+        myCommandManager.AddPendingCommand(
+                    MakeUpdateGroupCommand(myReferenceScene.AccessSceneGroups().at(mySelectedGroup),
+                        myEditScene.AccessSceneGroups().at(mySelectedGroup)));
+        myReferenceScene = myEditScene;
+    }
+}
+
 void Wonder::SceneDocument::DisplayNameEdit()
 {
-    if (myObjectSelection.IsEmpty())
+    if (myObjectSelection.IsEmpty() || mySelectedGroup != NULL_SCENE_GROUP)
     {
         return;
     }
@@ -542,12 +685,121 @@ void Wonder::SceneDocument::DisplayTRSEdit()
 	}
 }
 
+void Wonder::SceneDocument::DisplayGizmoEdit()
+{
+    if (myObjectSelection.IsEmpty() || myPickedObjectThisFrame)
+	{
+		return;
+	}
+	
+	glm::mat4x4 gizmoTransform = glm::identity<glm::mat4x4>();
+	
+	const Goose::TransformComponent& frontTransform = *ECS::GetEntityFromReference(myObjectSelection.GetSelection()[0]).GetTransform();
+	
+	if (myGizmo.AccessCurrentOperation() == ImGuizmo::OPERATION::SCALE)
+	{
+		gizmoTransform = glm::scale(glm::identity<glm::mat4x4>(),frontTransform.scale);
+	}
+	else if (myGizmo.AccessCurrentOperation() == ImGuizmo::OPERATION::ROTATE)
+	{
+		if (myGizmo.AccessCurrentMode() == ImGuizmo::MODE::LOCAL)
+		{
+			gizmoTransform = glm::toMat4(frontTransform.rotation);
+		}
+		else
+		{
+			gizmoTransform = glm::identity<glm::mat4x4>();
+		}
+	}
+	else
+	{
+		gizmoTransform = frontTransform;
+	}
+	
+	glm::vec3 centerPos = myObjectSelection.GetCenterPosition();
+	
+	if (myGizmo.AccessCurrentMode() == ImGuizmo::MODE::LOCAL)
+	{
+		centerPos = frontTransform.position;
+	}
+	
+	AccessPosition(gizmoTransform) = centerPos;
+	
+	glm::mat4x4 output;
+	
+	auto& topSelection = myObjectSelection.GetTopObjects();
+	auto& sceneObjects = myEditScene.AccessSceneObjects();
+	
+	if (myGizmo.DrawAndApply(myCameraController.GetCameraData(),gizmoTransform,output,ToGlm(myEditorViewport.GetViewportPosition()),
+		ToGlm(myEditorViewport.GetViewportSize())))
+	{
+		if (myGizmo.StartIfNotStarted() && KeyboardInput::IsKeyDown(KeyboardInput::Keycode::Alt))
+		{
+			DuplicateSelectedObjects();
+			myReferenceScene = myEditScene;
+		}
+
+		for (uint32_t i = 0; i < topSelection.size(); ++i)
+		{
+			auto& selection = topSelection[i];
+			SceneObject& sceneObject = sceneObjects.at(SceneObjectId{selection.headEntityId});
+			ECS::Entity selectedEntity = ECS::GetEntityFromReference(myObjectSelection.GetSelection()[i]);
+			glm::mat4x4 objectTransform = *selectedEntity.GetTransform();
+
+			if (myGizmo.AccessCurrentOperation() == ImGuizmo::SCALE)
+			{
+				glm::vec3 position = objectTransform[3];
+				AccessPosition(objectTransform) = glm::vec3{};
+				objectTransform *= glm::scale(glm::identity<glm::mat4x4>(),GetScale(output)); //.ApplyTransform(Tga::Matrix4x4f::CreateFromScale(.GetScale()));
+				AccessPosition(objectTransform) = position;
+				*selectedEntity.GetTransform() = objectTransform;
+			}
+			else
+			{
+				AccessPosition(objectTransform) -= centerPos;
+				glm::mat4x4 t = output * objectTransform;
+				AccessPosition(t) += centerPos;
+				*selectedEntity.GetTransform() = t;
+			}
+
+			const ECS::EntityID parentId = selectedEntity.GetParentId();
+			Goose::ReCalculateTRS(sceneObject.transform,*selectedEntity.GetTransform(),
+				parentId == ECS::INVALID_ENTITY ? Goose::TransformComponent(glm::identity<glm::mat4x4>()) : *ECS::Entity(parentId).GetTransform());
+
+			ECS::Entity::ParentUpdate(selectedEntity.GetID());
+		}
+		
+		
+	}
+	
+	if (myGizmo.IsDone())
+	{
+		myGizmo.StopAndGetReference();
+		
+		for (uint32_t i = 0; i < topSelection.size(); ++i)
+		{
+			auto& selection = topSelection[i];
+			SceneObjectId id{selection.headEntityId};
+			
+			myCommandManager.AddPendingCommand(MakeUpdateObjectCommand(myReferenceScene.AccessSceneObjects().at(id),
+				myEditScene.AccessSceneObjects().at(id)));
+		}
+		
+		myReferenceScene = myEditScene;
+	}
+}
+
 void Wonder::SceneDocument::DisplayHierarchy()
 {
     myAnyHierarchyGroupHovered = false;
     myAnyHierarchyObjectHovered = false;
     
-    DisplayHierarchyGroup(myEditScene.AccessRootSceneGroup().id);
+	ImGui::LabelText("","%s",ICON_LC_FOLDER"Root");
+	SceneGroup& rootSceneGroup = myEditScene.AccessRootSceneGroup();
+	ImGuiUtil::IdScope{"Root"};
+	HierarchyDropTarget(rootSceneGroup);
+	
+	DisplayGroupAttachments(rootSceneGroup);
     
     if (ImGui::IsMouseClicked(ImGuiMouseButton_Left) && myAnyHierarchyObjectHovered == false &&
         (myPanelInfos[static_cast<int>(PanelNames::Hierarchy)] & PanelFlag_Hovered))
@@ -564,7 +816,83 @@ void Wonder::SceneDocument::DisplayHierarchy()
     }
 }
 
-void Wonder::SceneDocument::DisplayHierarchyGroup(SceneGroupId aGroupId)
+void Wonder::SceneDocument::DisplayGroupAttachments(const SceneGroup& aSceneGroup)
+{
+	for (uint32_t i = 0; i < aSceneGroup.attachedGroups.size(); ++i)
+        {
+            DisplayHierarchyGroup(aSceneGroup.attachedGroups[i]);
+        }
+        
+        if ((aSceneGroup.attachedGroups.empty() || aSceneGroup.attachedObjects.empty()) == false)
+        {
+            ImGuiUtil::ThickSeparator(2.f);
+        }
+        
+        int multiSelectIndex  = 0;
+        bool isMultiSelecting = false;
+        for (uint32_t i = 0; i < aSceneGroup.attachedObjects.size(); ++i)
+        {
+            bool objectWasSelected = DisplayHierarchyObject(aSceneGroup.attachedObjects[i]);
+            
+            if (objectWasSelected && ImGui::GetIO().KeyShift)
+            {
+                isMultiSelecting = true;
+            }
+				
+            if (isMultiSelecting == false)
+            {
+                multiSelectIndex++;
+            }
+        }
+        
+        if (isMultiSelecting)
+        {
+            bool addAbove                   = false;
+            bool addBelow                   = false;
+            ECS::EntityReference secondLastAdded = myObjectSelection.GetSecondLastAdded();
+            for (int i = multiSelectIndex - 1; i >= 0; --i)
+            {
+                if (aSceneGroup.attachedObjects[i].id == secondLastAdded.headEntityId)
+                {
+                    addAbove = true;
+                    break;
+                }
+            }
+            for (int i = multiSelectIndex + 1; i < static_cast<int>(aSceneGroup.attachedObjects.size()); ++i)
+            {
+                if (aSceneGroup.attachedObjects[i].id == secondLastAdded.headEntityId)
+                {
+                    addBelow = true;
+                    break;
+                }
+            }
+
+            if (addAbove)
+            {
+                for (int i = multiSelectIndex - 1; i >= 0; --i)
+                {
+                    if (aSceneGroup.attachedObjects[i].id == secondLastAdded.headEntityId)
+                    {
+                        break;
+                    }
+                    myObjectSelection.AddToSelection({.headEntityId = aSceneGroup.attachedObjects[i].id,.prefabObjectId = NULL_PREFAB_OBJECT});
+                }
+            }
+            else if (addBelow)
+            {
+                for (int i = multiSelectIndex + 1; i < static_cast<int>(aSceneGroup.attachedObjects.size()); ++i)
+                {
+                    if (aSceneGroup.attachedObjects[i].id == secondLastAdded.headEntityId)
+                    {
+                        break;
+                    }
+                    myObjectSelection.AddToSelection({.headEntityId = aSceneGroup.attachedObjects[i].id,.prefabObjectId = NULL_PREFAB_OBJECT});
+                }
+            }
+        }
+}
+
+void Wonder::SceneDocument::DisplayHierarchyGroup(const SceneGroupId aGroupId)
 {
     auto& sceneGroups = myEditScene.AccessSceneGroups();
     SceneGroup& sceneGroup = sceneGroups.at(aGroupId);
@@ -576,7 +904,7 @@ void Wonder::SceneDocument::DisplayHierarchyGroup(SceneGroupId aGroupId)
     sprintf_s(stringBuffer, ICON_LC_FOLDER " %s", sceneGroup.name.c_str());
 	
     int treeNodeFlags = ImGuiTreeNodeFlags_OpenOnDoubleClick | ImGuiTreeNodeFlags_OpenOnArrow | ImGuiTreeNodeFlags_SpanAvailWidth;
-    
+	
     if (mySelectedGroup == aGroupId)
     {
         treeNodeFlags |= ImGuiTreeNodeFlags_Selected;
@@ -597,83 +925,19 @@ void Wonder::SceneDocument::DisplayHierarchyGroup(SceneGroupId aGroupId)
         mySelectedGroup = aGroupId;
         myObjectSelection.ClearSelection();
     }
+	
+	if (ImGui::BeginDragDropSource())
+	{
+		ImGui::SetDragDropPayload(SCENE_GROUP_PAYLOAD_TYPE,&mySelectedGroup, sizeof(mySelectedGroup));
+		ImGui::TextUnformatted(sceneGroup.name.c_str());
+		ImGui::EndDragDropSource();
+	}
     
     HierarchyDropTarget(sceneGroup);
     
     if (open)
     {
-        for (uint32_t i = 0; i < sceneGroup.attachedGroups.size(); ++i)
-        {
-            DisplayHierarchyGroup(sceneGroup.attachedGroups[i]);
-        }
-        
-        if ((sceneGroup.attachedGroups.empty() || sceneGroup.attachedObjects.empty()) == false)
-        {
-            ImGuiUtil::ThickSeparator(2.f);
-        }
-        
-        int multiSelectIndex  = 0;
-        bool isMultiSelecting = false;
-        for (uint32_t i = 0; i < sceneGroup.attachedObjects.size(); ++i)
-        {
-            bool objectWasSelected = DisplayHierarchyObject(sceneGroup.attachedObjects[i]);
-            
-            if (objectWasSelected && ImGui::GetIO().KeyShift)
-            {
-                isMultiSelecting = true;
-            }
-				
-            if (isMultiSelecting == false)
-            {
-                multiSelectIndex++;
-            }
-        }
-        
-        if (isMultiSelecting)
-        {
-            bool addAbove                   = false;
-            bool addBelow                   = false;
-            ECS::EntityReference secondLastAdded = myObjectSelection.GetSecondLastAdded();
-            for (int i = multiSelectIndex - 1; i >= 0; --i)
-            {
-                if (sceneGroup.attachedObjects[i].id == secondLastAdded.headEntityId)
-                {
-                    addAbove = true;
-                    break;
-                }
-            }
-            for (int i = multiSelectIndex + 1; i < static_cast<int>(sceneGroup.attachedObjects.size()); ++i)
-            {
-                if (sceneGroup.attachedObjects[i].id == secondLastAdded.headEntityId)
-                {
-                    addBelow = true;
-                    break;
-                }
-            }
-
-            if (addAbove)
-            {
-                for (int i = multiSelectIndex - 1; i >= 0; --i)
-                {
-                    if (sceneGroup.attachedObjects[i].id == secondLastAdded.headEntityId)
-                    {
-                        break;
-                    }
-                    myObjectSelection.AddToSelection({.headEntityId = sceneGroup.attachedObjects[i].id,.prefabObjectId = NULL_PREFAB_OBJECT});
-                }
-            }
-            else if (addBelow)
-            {
-                for (int i = multiSelectIndex + 1; i < static_cast<int>(sceneGroup.attachedObjects.size()); ++i)
-                {
-                    if (sceneGroup.attachedObjects[i].id == secondLastAdded.headEntityId)
-                    {
-                        break;
-                    }
-                    myObjectSelection.AddToSelection({.headEntityId = sceneGroup.attachedObjects[i].id,.prefabObjectId = NULL_PREFAB_OBJECT});
-                }
-            }
-        }
+    	DisplayGroupAttachments(sceneGroup);
         
         ImGui::TreePop();
     }
@@ -686,11 +950,12 @@ void Wonder::SceneDocument::DisplayHierarchyGroup(SceneGroupId aGroupId)
     DisplayGroupClickPopup(aGroupId);
 }
 
-bool Wonder::SceneDocument::DisplayHierarchyObject(SceneObjectId aObjectId)
+bool Wonder::SceneDocument::DisplayHierarchyObject(const SceneObjectId aObjectId)
 {
     const SceneObject& sceneObject = myEditScene.AccessSceneObjects().at(aObjectId);
     const ECS::EntityReference reference = ECS::EntityReference{.headEntityId = aObjectId.id,.prefabObjectId = NULL_PREFAB_OBJECT};
     
+    ImGuiUtil::IdScope idScope{sceneObject.id};
     char stringBuffer[256];
 	
     sprintf_s(stringBuffer, ICON_LC_BOX " %s", sceneObject.name.c_str());
@@ -801,6 +1066,7 @@ void Wonder::SceneDocument::HierarchyDropTarget(SceneGroup& aGroup)
                         myObjectToGroup[objectId] = aGroup.id;
             
                         myCommandManager.AddPendingCommand(MakeObjectSwapGroupCommand(oldGroupId,aGroup.id,objectId));
+                    	myReferenceScene = myEditScene;
                     }
                 }
             
@@ -808,10 +1074,55 @@ void Wonder::SceneDocument::HierarchyDropTarget(SceneGroup& aGroup)
                 ImGui::EndDragDropTarget();
             }
         }
+    	else if (payload->IsDataType(SCENE_GROUP_PAYLOAD_TYPE))
+    	{
+    		if (ImGui::BeginDragDropTarget())
+    		{
+    			if (ImGui::AcceptDragDropPayload(SCENE_GROUP_PAYLOAD_TYPE) != nullptr)
+    			{
+    				if (aGroup.attachedGroups.contains(mySelectedGroup))
+    				{
+    					LOG_DEBUG("Selected group %llu already attached", mySelectedGroup.id);
+    					return;
+    				}
+    				
+    				auto& sceneGroups = myEditScene.AccessSceneGroups();
+    				
+    				SceneGroupId idToCheck = aGroup.id;
+    				SceneGroupId rootId = myEditScene.AccessRootSceneGroup().id;
+				    while (idToCheck != rootId)
+				    {
+					    SceneGroup& groupToCheck = sceneGroups.at(idToCheck);
+				    	
+				    	if (groupToCheck.parentGroupId == mySelectedGroup)
+				    	{
+				    		LOG_WARNING("Tried to make parent group a child of its child, Parent %s, Child %s", groupToCheck.name.c_str(), 
+				    			aGroup.name.c_str());
+				    		return;
+				    	}
+				    	
+				    	idToCheck = groupToCheck.parentGroupId;
+				    }
+    				
+    				SceneGroup& groupToReparent = sceneGroups.at(mySelectedGroup);
+    				SceneGroupId oldGroupId = groupToReparent.parentGroupId;
+    				
+    				sceneGroups.at(oldGroupId).attachedGroups.erase(mySelectedGroup);
+    				aGroup.attachedGroups.insert(mySelectedGroup);
+    				groupToReparent.parentGroupId = aGroup.id;
+    				
+    				myCommandManager.AddPendingCommand(MakeGroupSwapGroupCommand(oldGroupId,aGroup.id,mySelectedGroup));
+    				myReferenceScene = myEditScene;
+    			}
+            
+            
+    			ImGui::EndDragDropTarget();
+    		}
+    	}
     }
 }
 
-void Wonder::SceneDocument::DisplayGroupClickPopup(SceneGroupId aGroupId)
+void Wonder::SceneDocument::DisplayGroupClickPopup(const SceneGroupId aGroupId)
 {
     bool openAddObjectPopup{};
     
@@ -826,11 +1137,10 @@ void Wonder::SceneDocument::DisplayGroupClickPopup(SceneGroupId aGroupId)
             newGroup.name = "Group " + std::to_string(sceneGroups.size());
             newGroup.parentGroupId = aGroupId;
             
-            sceneGroups.at(aGroupId).attachedGroups.insert(newGroup.id);
-            sceneGroups.emplace(newGroup.id,newGroup);
+            AddGroup(newGroup,aGroupId);
             
             myCommandManager.Add(MakeAddRemoveGroupCommand(newGroup.id,true));
-            myReferenceScene = myEditScene;
+            
             
             ImGui::CloseCurrentPopup();
         }
