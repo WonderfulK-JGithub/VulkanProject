@@ -31,6 +31,7 @@ public:
 	static Engine& GetInstance();
 	
 	float GetDeltaTime() const;
+	float GetTotalTime() const;
 
 	vk::Instance GetVulkanInstance() const;
 	vk::PhysicalDevice GetPhysicalDevice() const;
@@ -43,6 +44,8 @@ public:
 	vk::CommandBuffer GetMainCommandBuffer() const;
 	vk::CommandBuffer GetCurrentCommandBuffer() const;
 	vk::DescriptorPool GetTextureDescriptorPool() const;
+	
+	RenderImage& AccessSwapchainRenderImage();
 	
 	glm::uvec2 GetWindowSize() const;
 	

@@ -323,32 +323,32 @@ namespace DebugUtilities
 	void AddBoxLines(std::vector<Vulkan::LineVertex>& aLines, const glm::vec3& aPosition, const glm::quat& aRotation, const glm::vec3& aSize,
 	                 const glm::vec4 aLineColor)
 	{
-		const glm::vec3 halfSize = aSize * 0.5f;
+		const glm::vec3 halfSize = (aSize * 0.5f);
 
 		glm::vec3 vertices[8] = {
-			{-halfSize.x,  halfSize.y, -halfSize.z },
-			{-halfSize.x,  halfSize.y,  halfSize.z },
-			{ halfSize.x,  halfSize.y,  halfSize.z },
-			{ halfSize.x,  halfSize.y, -halfSize.z },
-			{-halfSize.x, -halfSize.y, -halfSize.z },
-			{-halfSize.x, -halfSize.y,  halfSize.z },
-			{ halfSize.x, -halfSize.y,  halfSize.z },
-			{ halfSize.x, -halfSize.y, -halfSize.z }
+			glm::vec3{-halfSize.x,  halfSize.y, -halfSize.z } * aRotation + aPosition,
+			glm::vec3{-halfSize.x,  halfSize.y,  halfSize.z } * aRotation + aPosition,
+			glm::vec3{ halfSize.x,  halfSize.y,  halfSize.z } * aRotation + aPosition,
+			glm::vec3{ halfSize.x,  halfSize.y, -halfSize.z } * aRotation + aPosition,
+			glm::vec3{-halfSize.x, -halfSize.y, -halfSize.z } * aRotation + aPosition,
+			glm::vec3{-halfSize.x, -halfSize.y,  halfSize.z } * aRotation + aPosition,
+			glm::vec3{ halfSize.x, -halfSize.y,  halfSize.z } * aRotation + aPosition,
+			glm::vec3{ halfSize.x, -halfSize.y, -halfSize.z } * aRotation + aPosition
 		};
 
-		for (int i = 0; i < 8; ++i)
-		{
-			vertices[i] = vertices[i].x * aRotation * Wonder::RIGHT_VEC_3 + vertices[i].y * aRotation * Wonder::UP_VEC_3 
-			+ vertices[i].z * aRotation * Wonder::FORWARD_VEC_3;
-			vertices[i] += aPosition;
-		}
+		// for (int i = 0; i < 8; ++i)
+		// {
+		// 	vertices[i] = vertices[i].x * aRotation * Wonder::RIGHT_VEC_3 + vertices[i].y * aRotation * Wonder::UP_VEC_3 
+		// 	+ vertices[i].z * aRotation * Wonder::FORWARD_VEC_3;
+		// 	vertices[i] += aPosition;
+		// }
 
 		for (int i = 0; i < 4; ++i)
 		{
 			aLines.emplace_back(vertices[i], aLineColor);
 			aLines.emplace_back(vertices[(i + 1) % 4], aLineColor);
 			
-			aLines.emplace_back(vertices[i], aLineColor);
+			aLines.emplace_back(vertices[i + 4], aLineColor);
 			aLines.emplace_back(vertices[(i + 1) % 4 + 4], aLineColor);
 			
 			aLines.emplace_back(vertices[i], aLineColor);

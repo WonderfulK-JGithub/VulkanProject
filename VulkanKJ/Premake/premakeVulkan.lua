@@ -105,4 +105,38 @@ project ("Launcher")
 	-- 	removeflags("ExcludeFromBuild")
 	-- 	shadertype("Geometry")
 
+
+include "Game.lua"
+
+project ("Game_Launcher")
+	location (dirs.temp)
+		
+	kind "ConsoleApp"
+	language "C++"
+	cppdialect "C++20"
+	enableunitybuild "On"
+	debugdir "%{dirs.bin}"
+	targetdir ("%{dirs.bin}")
+	targetname("%{prj.name}_%{cfg.buildcfg}")
+	objdir ("%{dirs.temp}/%{prj.name}/%{cfg.buildcfg}")
+
+	includedirs { dirs.engine,dirs.external }
+	libdirs {dirs.lib }
+	-- libdirs { dirs.dependencies,dirs.bin }
+	dependson { "Engine","Game" }
+	links {
+		"Engine",
+		"Game",
+		-- "External",
+		"glfw3.lib",
+		"vulkan-1.lib",
+	}
+
+	files {
+		dirs.game_launcher .. "**.h",
+		dirs.game_launcher .. "**.hpp",
+		dirs.game_launcher .. "**.cpp",
+		dirs.game_launcher .. "**.natvis",
+	}
+
 verify_or_create_settings("Wonderful_Engine")

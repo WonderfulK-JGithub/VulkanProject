@@ -119,6 +119,8 @@ void Wonder::SceneAsset::LoadAllGroups()
             mySceneGroups.at(myRootSceneGroupId).attachedGroups.push_back(group.id);
         }
     }
+    
+    myIsLoaded = true;
 }
 
 void Wonder::SceneAsset::SaveGroupFile(SceneGroupId aGroupId)
@@ -241,4 +243,9 @@ const Goose::MappedVector<Wonder::SceneGroupId, Wonder::SceneGroup>& Wonder::Sce
 Wonder::SceneGroup& Wonder::SceneAsset::AccessRootSceneGroup()
 {
     return mySceneGroups.at(myRootSceneGroupId);
+}
+
+bool Wonder::SceneAsset::IsLoaded() const
+{
+    return myIsLoaded;
 }

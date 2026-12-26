@@ -119,7 +119,7 @@ namespace Vulkan
             std::vector< vk::AttachmentDescription> attachments;
             attachments.push_back(MakeColorAttachment(aSwapchainImageFormat, vk::AttachmentLoadOp::eDontCare, 
                 vk::ImageLayout::eUndefined,vk::ImageLayout::eColorAttachmentOptimal));
-            attachments.push_back(MakeDepthAttachment(aSwapchainDepthFormat,vk::AttachmentLoadOp::eDontCare));
+            attachments.push_back(MakeDepthAttachment(aSwapchainDepthFormat,vk::AttachmentLoadOp::eLoad));
 
             renderPasses.insert({ Vulkan::RenderStageType::Forward,CreateRenderPass(aDevice,attachments,true) });
         }

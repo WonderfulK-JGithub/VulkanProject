@@ -3,8 +3,10 @@
 #include <string>
 #include <vector>
 
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
 
-// #include <stringapiset.h>
 namespace Goose::StringUtils
 {
     template<typename... Args>
@@ -24,6 +26,18 @@ namespace Goose::StringUtils
         return std::string(buf.get(), buf.get() + size - 1);
         
 // #pragma clang diagnostic pop
+    }
+    
+    template<typename T, typename U>
+    static T string_cast(const U&)
+    {
+        return nullptr;
+    }
+    
+    template<>
+    inline std::wstring string_cast<std::wstring>(const std::string& someString)
+    {
+        return std::wstring(someString.begin(), someString.end());
     }
     
     std::vector<std::string> SplitString(std::string aLine, const std::string& aDelimiter);

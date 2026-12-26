@@ -64,6 +64,8 @@ namespace Wonder
         
         void DisplayGizmoEdit();
         
+        void DisplayMenuBar();
+        
         void DisplayHierarchy();
         void DisplayGroupAttachments(const SceneGroup& aSceneGroup);
         void DisplayHierarchyGroup(SceneGroupId aGroupId);

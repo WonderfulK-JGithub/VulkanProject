@@ -96,8 +96,13 @@ namespace ECS
         }
     }
 
-    void LoadScene(const Wonder::SceneAsset& aScene)
+    void LoadSceneToECS(Wonder::SceneAsset& aScene)
     {
+        if (aScene.IsLoaded() == false)
+        {
+            aScene.LoadAllGroups();
+        }
+        
         auto& sceneObjects = aScene.GetSceneObjects();
         auto& prefabRegistry = Wonder::GetPrefabRegistry();
         for (uint32_t i = 0; i < sceneObjects.size(); ++i)

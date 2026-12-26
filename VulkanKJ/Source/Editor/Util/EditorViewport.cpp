@@ -115,7 +115,7 @@ void Wonder::EditorViewport::ResizeViewport(const uint32_t aWidth, const uint32_
     myRenderImage.Init(aWidth, aHeight,vk::Format::eB8G8R8A8Unorm,false);
     myRenderImage.CreateImGuiDescriptorSets();
     SceneRenderer::CreateSceneImageInfo(mySceneImageInfo,myRenderImage,vk::Extent2D(aWidth,aHeight));
-    mySceneImageInfo.resolutionId = myResolutionId;
+    mySceneImageInfo.resolution = vk::Extent2D(aWidth,aHeight);
     
     Vulkan::TextureDescriptor::GetInstance().UpdateDescriptorSet();
     

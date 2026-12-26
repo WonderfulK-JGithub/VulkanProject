@@ -48,6 +48,8 @@ void SceneRenderer::CreateSceneImageInfo(SceneImageInfo& aInfoOut,RenderImage& a
 	aInfoOut.copyStage.AddRenderImage(aFinalRenderImage);
 	aInfoOut.copyStage.CreateFrameBuffers(aFinalRenderImage.IsSwapchainImage() ? Vulkan::RenderStageType::FullscreenSwapchain :
 		Vulkan::RenderStageType::FullscreenOffscreen,aSize);
+	
+	aInfoOut.resolution = aSize;
 }
 
 void SceneRenderer::CreateSceneObjectInfo(SceneObjectInfo& aInfoOut)
@@ -122,6 +124,13 @@ void SceneRenderer::DestroySceneObjectInfo(SceneObjectInfo& aInfoOut)
 	aInfoOut.clusterBuffer.Destroy();
 	aInfoOut.pointLightIndexBuffer.Destroy();
 	aInfoOut.lightGrid.Destroy();
+}
+
+void SceneRenderer::ClearObjectInfoContainers(SceneObjectInfo& aObjectInfo)
+{
+	aObjectInfo.instances.ClearInstances();
+	aObjectInfo.pointLights.clear();
+	aObjectInfo.linePoints.clear();
 }
 
 RenderImageId SceneRenderer::GetSceneRenderImageId(const SceneRenderImageType aType)
@@ -270,7 +279,7 @@ void SceneRenderer::Internal::RenderCubemap(const vk::CommandBuffer aCommandBuff
 {
 	aImageInfo.intermediateImage.TransitionToTarget(aCommandBuffer);
 	aImageInfo.cubemapStage.StartRenderPass(aCommandBuffer,Vulkan::GetRenderPass(Vulkan::RenderStageType::Cubemap),
-		Vulkan::GetAllResolutions().at(aImageInfo.resolutionId));
+		aImageInfo.resolution);
 	
 	Wonder::MaterialAsset& cubemapMaterial = Wonder::GetMaterialRegistry().AccessAssetFromID(aObjectInfo.lightSettings.skyboxMaterial);
 	
@@ -287,7 +296,7 @@ void SceneRenderer::Internal::RenderPrePass(vk::CommandBuffer aCommandBuffer, Sc
 {
 	aImageInfo.depthImage.TransitionToTarget(aCommandBuffer);
 	aImageInfo.prePassStage.StartRenderPass(aCommandBuffer,Vulkan::GetRenderPass(Vulkan::RenderStageType::Prepass),
-		Vulkan::GetAllResolutions().at(aImageInfo.resolutionId));
+		aImageInfo.resolution);
 
 	auto& instanceMap = aObjectInfo.instances.GetInstances();
 	
@@ -323,8 +332,9 @@ void SceneRenderer::Internal::RenderForward(vk::CommandBuffer aCommandBuffer, Sc
 	const SceneObjectInfo& aObjectInfo)
 {
 	aImageInfo.depthImage.TransitionToTarget(aCommandBuffer);
+	aImageInfo.intermediateImage.TransitionToTarget(aCommandBuffer);
 	aImageInfo.forwardStage.StartRenderPass(aCommandBuffer,Vulkan::GetRenderPass(Vulkan::RenderStageType::Forward),
-		Vulkan::GetAllResolutions().at(aImageInfo.resolutionId));
+		aImageInfo.resolution);
 
 	auto& instanceMap = aObjectInfo.instances.GetInstances();
 	
@@ -403,7 +413,7 @@ void SceneRenderer::Internal::RenderId(vk::CommandBuffer aCommandBuffer, SceneIm
 	aImageInfo.depthImage.TransitionToTarget(aCommandBuffer);
 	aImageInfo.idSelectionImage.TransitionToTarget(aCommandBuffer);
 	aImageInfo.idStage.StartRenderPass(aCommandBuffer,Vulkan::GetRenderPass(Vulkan::RenderStageType::IdSelection),
-		Vulkan::GetAllResolutions().at(aImageInfo.resolutionId));
+		aImageInfo.resolution);
 
 	auto& instanceMap = aObjectInfo.instances.GetInstances();
 	
@@ -442,7 +452,7 @@ void SceneRenderer::Internal::RenderSelection(vk::CommandBuffer aCommandBuffer, 
 	aImageInfo.intermediateImage.TransitionToTarget(aCommandBuffer);
 	
 	aImageInfo.selectionStage.StartRenderPass(aCommandBuffer,Vulkan::GetRenderPass(Vulkan::RenderStageType::FullscreenOffscreen),
-		Vulkan::GetAllResolutions().at(aImageInfo.resolutionId));
+		aImageInfo.resolution);
 	
 	auto& materials = Wonder::GetMaterialRegistry().AccessAssetMap();
 	Wonder::MaterialAsset& selectionMaterial = materials.at(Wonder::SELECTION_FULLSCREEN_MATERIAL);
@@ -462,7 +472,7 @@ void SceneRenderer::Internal::CopyToFinalImage(vk::CommandBuffer aCommandBuffer,
 	if (aImageInfo.finalRenderImage->IsSwapchainImage())
 	{
 		aImageInfo.copyStage.StartRenderPass(aCommandBuffer,Vulkan::GetRenderPass(Vulkan::RenderStageType::FullscreenSwapchain),
-			Vulkan::GetAllResolutions().at(aImageInfo.resolutionId));
+			aImageInfo.resolution);
 		
 		auto& material = Wonder::GetMaterialRegistry().AccessAssetFromID(Wonder::FULLSCREEN_COPY_SWAPCHAIN);
 		
@@ -473,7 +483,7 @@ void SceneRenderer::Internal::CopyToFinalImage(vk::CommandBuffer aCommandBuffer,
 	else
 	{
 		aImageInfo.copyStage.StartRenderPass(aCommandBuffer,Vulkan::GetRenderPass(Vulkan::RenderStageType::FullscreenOffscreen),
-			Vulkan::GetAllResolutions().at(aImageInfo.resolutionId));
+			aImageInfo.resolution);
 		
 		auto& material = Wonder::GetMaterialRegistry().AccessAssetFromID(Wonder::FULLSCREEN_COPY_OFFSCREEN);
 		

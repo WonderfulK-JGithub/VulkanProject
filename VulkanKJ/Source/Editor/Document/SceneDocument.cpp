@@ -2,6 +2,7 @@
 
 #include <Engine.h>
 #include <imgui_internal.h>
+#include <ProjectRunControls.h>
 #include <AssetManagement/AssetRegistry.h>
 #include <Command/GenericCommands/IdCommand.h>
 #include <Command/GenericCommands/MultiCommand.h>
@@ -50,7 +51,7 @@ void Wonder::SceneDocument::Init(const Filepath& aFilePath)
     myCameraController.SetPosition(glm::vec3(0.0f, 1.0f, -5.0f));
     
     ECS::ECSScope ecsScope{&myEcs};
-    ECS::LoadScene(myEditScene);
+    ECS::LoadSceneToECS(myEditScene);
 
     auto& groups = myEditScene.GetSceneGroups();
     for (uint32_t i = 0; i < groups.size(); ++i)
@@ -84,6 +85,7 @@ void Wonder::SceneDocument::Update([[maybe_unused]] float aDeltaTime)
     ImGui::Begin(myPanelNames[static_cast<uint32_t>(PanelNames::Viewport)].c_str(),nullptr,myWindowFlags);
     SetPanelInfo(myPanelInfos[static_cast<uint32_t>(PanelNames::Viewport)]);
     myGizmo.DisplaySettingsEdit();
+	DisplayMenuBar();
         
     if (myEditorViewport.ResizeCheck())
     {
@@ -94,7 +96,6 @@ void Wonder::SceneDocument::Update([[maybe_unused]] float aDeltaTime)
     myCameraController.SetProjection(myEditorViewport.GetViewportSize().x,myEditorViewport.GetViewportSize().y);
     PrepareRenderInfo();
     myEditorViewport.RenderViewport(mySceneObjectInfo);
-	
 	DisplayGizmoEdit();
     ImGui::End();
     
@@ -789,6 +790,14 @@ void Wonder::SceneDocument::DisplayGizmoEdit()
 	}
 }
 
+void Wonder::SceneDocument::DisplayMenuBar()
+{
+	if (ImGui::Button(ICON_LC_PLAY))
+	{
+		ProjectRunControls::StartGame(myImGuiName.GetString());
+	}
+}
+
 void Wonder::SceneDocument::DisplayHierarchy()
 {
     myAnyHierarchyGroupHovered = false;
@@ -1288,3 +1297,5 @@ void Wonder::SceneDocument::PrepareRenderInfo()
 
     AddECSObjectInfo(mySceneObjectInfo,myObjectSelection,true);
 }
+
+

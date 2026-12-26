@@ -50,6 +50,8 @@ namespace Wonder
         const Goose::MappedVector<SceneGroupId,SceneGroup>& GetSceneGroups() const;
         
         SceneGroup& AccessRootSceneGroup();
+        
+        bool IsLoaded() const;
     private:
         Goose::MappedVector<SceneObjectId,SceneObject> mySceneObjects;
         Goose::MappedVector<SceneGroupId,SceneGroup> mySceneGroups;
@@ -58,6 +60,8 @@ namespace Wonder
         
         Filepath mySceneDataDirectory;
         SceneId myId;
+        
+        bool myIsLoaded{};
     };
 }
 

@@ -17,5 +17,5 @@ namespace ECS
     EntityID Instantiate(Wonder::PrefabId aPrefabId,const Goose::TransformComponent& aTransform);
     void Instantiate(const Wonder::PrefabAsset& aPrefab,const Goose::TransformComponent& aTransform,EntityID aHeadEntityId);
     
-    void LoadScene(const Wonder::SceneAsset& aScene);
+    void LoadSceneToECS(Wonder::SceneAsset& aScene);
 }

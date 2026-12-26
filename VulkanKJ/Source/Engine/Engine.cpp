@@ -468,6 +468,11 @@ float Engine::GetDeltaTime() const
 	return myDeltaTime;
 }
 
+float Engine::GetTotalTime() const
+{
+	return static_cast<float>(myCurrentTime);
+}
+
 vk::Instance Engine::GetVulkanInstance() const
 {
 	return myInstance;
@@ -521,6 +526,11 @@ vk::CommandBuffer Engine::GetCurrentCommandBuffer() const
 vk::DescriptorPool Engine::GetTextureDescriptorPool() const
 {
 	return myTextureDescriptorPool;
+}
+
+RenderImage& Engine::AccessSwapchainRenderImage()
+{
+	return mySwapchainRenderImage;
 }
 
 glm::uvec2 Engine::GetWindowSize() const

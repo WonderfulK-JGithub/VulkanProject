@@ -41,7 +41,7 @@ namespace SceneRenderer
         RenderStage selectionStage;
         RenderStage copyStage;
         
-        Vulkan::ResolutionId resolutionId{};
+        vk::Extent2D resolution{};
     };
     
     struct SceneObjectInfo
@@ -77,6 +77,8 @@ namespace SceneRenderer
     
     void DestroySceneImageInfo(SceneImageInfo& aInfoOut);
     void DestroySceneObjectInfo(SceneObjectInfo& aInfoOut);
+    
+    void ClearObjectInfoContainers(SceneObjectInfo& aObjectInfo);
     
     RenderImageId GetSceneRenderImageId(SceneRenderImageType aType);
     

@@ -47,12 +47,14 @@ namespace Wonder
 		AssetType& AccessAssetFromID(IdType aId);
 		AssetType& AccessAssetFromName(const char* aName);
 		AssetIndex GetIndexFromID(IdType aId);
+		
+		IdType GetAnyId() const;
 
 		const Filepath& GetAssetFilePath(IdType aId);
 		void UpdateAssetFilePath(const Filepath& aNewFilePath);
 
 		bool AssetExists(IdType aId);
-		bool HasRegisteredAsset(const char* aName) const;
+		bool AssetWithNameExists(const char* aName) const;
 		void UpdateRegisteredAsset(const char* aOldName, const char* aNewName);
 
 		const Goose::MappedVector<IdType, Tga::StringId>& GetIdToNameMap() const;
@@ -255,6 +257,12 @@ namespace Wonder
 	}
 
 	template<typename AssetType, typename IdType>
+	IdType AssetRegistry<AssetType, IdType>::GetAnyId() const
+	{
+		return myAssetsMap.empty()  ? IdType{} : myAssetsMap.dataKeys()[0];
+	}
+
+	template<typename AssetType, typename IdType>
 	const Filepath& AssetRegistry<AssetType, IdType>::GetAssetFilePath(IdType aId)
 	{
 		return myIdToFilePath[aId];
@@ -283,7 +291,7 @@ namespace Wonder
 	}
 
 	template<typename AssetType, typename IdType>
-	bool AssetRegistry<AssetType, IdType>::HasRegisteredAsset(const char* aName) const
+	bool AssetRegistry<AssetType, IdType>::AssetWithNameExists(const char* aName) const
 	{
 		return myNameToId.contains(Tga::StringRegistry::RegisterOrGetString(aName));
 	}
