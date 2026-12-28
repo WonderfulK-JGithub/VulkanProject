@@ -11,6 +11,7 @@
 #include <ECS/Components/Rendering/PointLightComponent.h>
 #include <ECS/Reflection/ComponentReflectionUtil.h>
 #include <ECS/Reflection/ComponentType.h>
+#include <ECS/Reflection/ComponentTypeConstraints.h>
 #include <ID/IdFunctions.h>
 #include <Input/KeyboardInput.h>
 #include <Input/MouseInput.h>
@@ -945,7 +946,7 @@ void Wonder::PrefabDocument::DisplayAddComponent()
 		if (ImGui::Button("Add", ImVec2(120, 0)))
 		{
 			const ComponentTypeBase* newType = Wonder::GetComponentType(locSelectedNewComponent);
-
+			
 			for (uint32_t i  = 0; i < selectionList.size(); ++i)
 			{
 				PrefabObjectData& selectedPrefabObject = prefabObjects.at(selectionList[i].prefabObjectId);
@@ -957,26 +958,13 @@ void Wonder::PrefabDocument::DisplayAddComponent()
 				
 				auto& componentDatas = selectedPrefabObject.components;
 			
-				bool alreadyExists = false;
-				for (const auto& existingComponentData : componentDatas)
-				{
-					if (existingComponentData.GetType()->GetNameStringID() == newType->GetNameStringID())
-					{
-						alreadyExists = true;
-						break;
-					}
-				}
-
-				if (alreadyExists == false)
+				if (IsAddingComponentAllowed(componentDatas,newType))
 				{
 					componentDatas.emplace_back(newType);
-					MakeUpdateCommand();
-				}
-				else
-				{
-					LOG_WARNING("Component of type %s already exists on object %s!",newType->GetName(),selectedPrefabObject.name.c_str());
 				}
 			}
+			
+			MakeUpdateCommand();
 
 			ImGui::CloseCurrentPopup();
 		}

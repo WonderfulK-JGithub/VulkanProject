@@ -79,7 +79,7 @@ namespace ECS
         const bool isStatic            = false;
         const Wonder::LayerIndex layer = 0;
 
-        ECS::CreateEntity(isStatic, layer,aHeadEntityId,aPrefab.GetHeadObjectId(),INVALID_ENTITY,aHeadEntityId).GetID();
+        ECS::CreateEntity(isStatic, layer,aHeadEntityId,aPrefab.GetHeadObjectId(),aHeadEntityId,aHeadEntityId).GetID();
         
         {
             *ECS::Entity(aHeadEntityId).GetTransform() = aTransform;

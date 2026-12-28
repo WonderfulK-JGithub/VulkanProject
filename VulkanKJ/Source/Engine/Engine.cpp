@@ -15,6 +15,7 @@
 #include "AssetManagement/Loaders/MaterialBuildQueue.h"
 #include "AssetManagement/Loaders/TextureLoader.h"
 #include "ECS/Reflection/ComponentType.h"
+#include "ECS/Reflection/ComponentTypeConstraints.h"
 #include "ID/IdFunctions.h"
 #include "Input/KeyboardInput.h"
 #include "Vulkan/Image/Sampler.h"
@@ -46,6 +47,7 @@ Engine::Engine(int aWidth, int aHeight, GLFWwindow* aWindow) {
 
 	Wonder::EnsureComponentTypesAreLoaded();
 	Wonder::ComponentTypeBase::FinalizeTypeRegistry();
+	Wonder::DefineComponentTypeConstraints();
 	
 	LOG_INFO("%s","Making a graphics engine");
 

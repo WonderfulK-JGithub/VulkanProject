@@ -805,7 +805,7 @@ void Wonder::SceneDocument::DisplayHierarchy()
     
 	ImGui::LabelText("","%s",ICON_LC_FOLDER"Root");
 	SceneGroup& rootSceneGroup = myEditScene.AccessRootSceneGroup();
-	ImGuiUtil::IdScope{"Root"};
+	ImGuiUtil::IdScope idScope{"Root"};
 	HierarchyDropTarget(rootSceneGroup);
 	
 	DisplayGroupAttachments(rootSceneGroup);

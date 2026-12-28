@@ -1,0 +1,60 @@
+{
+  "id": 94,
+  "myHeadObject": 95,
+  "name": "Physics_Sphere",
+  "objectDataList": [
+    {
+      "basePrefabId": 94,
+      "components": [
+        {
+          "!type": "Sphere Collider",
+          "Offset": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Radius": 0.0,
+          "allowedOverrides": 0
+        },
+        {
+          "!type": "Model",
+          "Custom Data": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Is Visible": false,
+          "Material": 2,
+          "Model": 219902325555203,
+          "allowedOverrides": 0
+        },
+        {
+          "!type": "Rigid Body",
+          "Has Gravity": false,
+          "Is Kinematic": false,
+          "Mass": 0.0,
+          "allowedOverrides": 0
+        }
+      ],
+      "name": "Physics_Sphere",
+      "objectId": 95,
+      "parentId": 0,
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "translation": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  ]
+}

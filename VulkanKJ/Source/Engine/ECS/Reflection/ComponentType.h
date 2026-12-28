@@ -147,8 +147,13 @@ static ComponentType<T> Type;\
 #define IMPLEMENT_COMPONENT_TYPE(T, NAME,DEFAULT_VALUE) \
 ComponentType<T> ComponentTypeDefinition<T>::Type(NAME,DEFAULT_VALUE);\
 
-
 	const Wonder::ComponentTypeBase* GetComponentType(uint64_t aHashCode);
 	const Wonder::ComponentTypeBase* GetComponentType(Tga::StringId aString);
 	std::span<Tga::StringId> GetAllComponentNames();
+	
+	template<typename Type>
+	const ComponentTypeBase* GetComponentType()
+	{
+		return GetComponentType(typeid(Type).hash_code());
+	}
 }
