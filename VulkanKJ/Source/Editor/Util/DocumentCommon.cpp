@@ -1,6 +1,7 @@
 ﻿#include "DocumentCommon.h"
 
 #include <ECS/View.hpp>
+#include <ECS/Components/Physics/SphereColliderComponent.h>
 #include <ECS/Components/Rendering/ModelComponent.h>
 #include <ECS/Components/Rendering/PointLightComponent.h>
 #include <Math/Conversions.h>
@@ -43,6 +44,7 @@ void Wonder::AddECSObjectInfo(SceneRenderer::SceneObjectInfo& aObjectInfo,const 
     
     Internal::AddECSModels();
     Internal::AddECSPointLights();
+    Internal::AddECSColliders();
 }
 
 void Wonder::Internal::AddECSModels()
@@ -115,6 +117,23 @@ void Wonder::Internal::AddECSPointLights()
             
             DebugUtilities::AddSphereLines(localCurrentSceneObjectInfo->linePoints,transform.position,
                 pointLightComponent.range,pointLightComponent.lightColor.GetWithAlpha());
+        }
+    });
+}
+
+void Wonder::Internal::AddECSColliders()
+{
+    ECS::View<Goose::TransformComponent, SphereColliderComponent> view;
+    view.ForEachRegistry([&](const size_t aCount, [[maybe_unused]] const ECS::Entity* aEntities, const Goose::TransformComponent* aTransforms, 
+        const SphereColliderComponent* aSphereColliders)
+    {
+        for (uint32_t i = 0; i < aCount; ++i)
+        {
+            const SphereColliderComponent& sphereCollider = aSphereColliders[i];
+            const Goose::TransformComponent& transform = aTransforms[i];
+            
+            DebugUtilities::AddSphereLines(localCurrentSceneObjectInfo->linePoints,transform.position + sphereCollider.offset * transform.rotation,
+                sphereCollider.radius,glm::vec4{0.f,1.f,0.f,1.f});
         }
     });
 }

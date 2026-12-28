@@ -18,5 +18,6 @@ namespace Wonder
     {
         void AddECSModels();
         void AddECSPointLights();
+        void AddECSColliders();
     }
 }

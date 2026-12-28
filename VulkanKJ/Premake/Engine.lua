@@ -30,8 +30,10 @@ includedirs {
 		dirs.external .. "spdlog/include/",
 	}
 
+	dependson { "External" }
+
 	links {
-		-- "External",
+		"External",
 		"glfw3.lib",
 		"vulkan-1.lib",
 		"shaderc_shared",
@@ -39,6 +41,16 @@ includedirs {
 
 	defines {
 			"GLM_FORCE_LEFT_HANDED",
+			"JPH_PROFILE_ENABLED",
+			"JPH_OBJECT_STREAM",
+			"JPH_USE_AVX2",
+			"JPH_USE_AVX",
+			"JPH_USE_SSE4_1",
+			"JPH_USE_SSE4_2",
+			"JPH_USE_LZCNT",
+			"JPH_USE_TZCNT",
+			"JPH_USE_F16C",
+			"JPH_USE_FMADD"
 	}
 
 	libdirs { dirs.lib }

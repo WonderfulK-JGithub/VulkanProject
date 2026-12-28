@@ -29,4 +29,22 @@ namespace Wonder
     };
     
     typedef void(*CollisionCallbackFn)(const CollisionCallbackContext& aCallback);
+
+    inline JPH::Vec3 GlmToJolt(const glm::vec3& aVec)
+    {
+        return { aVec.x, aVec.y, aVec.z };
+    }
+    inline JPH::Quat GlmToJolt(const glm::quat& aQuat)
+    {
+        return { aQuat.x, aQuat.y, aQuat.z,aQuat.w };
+    }
+    
+    inline glm::vec3 JoltToGlm(const JPH::Vec3& aVec)
+    {
+        return { aVec.GetX(), aVec.GetY(), aVec.GetZ() };
+    }
+    inline glm::quat JoltToGlm(const JPH::Quat& aQuat)
+    {
+        return { aQuat.GetX(), aQuat.GetY(), aQuat.GetZ(),aQuat.GetW() };
+    }
 }
