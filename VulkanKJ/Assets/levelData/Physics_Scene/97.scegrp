@@ -1,0 +1,47 @@
+{
+  "attachedObjects": [
+    {
+      "id": 102,
+      "name": "Physics_Box",
+      "prefabId": 98,
+      "rotation": [
+        89.99998474121094,
+        -0.0,
+        -22.0
+      ],
+      "scale": [
+        11.595463752746582,
+        13.902710914611816,
+        0.9999995231628418
+      ],
+      "translation": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "id": 103,
+      "name": "Physics_Sphere",
+      "prefabId": 94,
+      "rotation": [
+        0.0,
+        -0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "translation": [
+        0.0,
+        7.877671241760254,
+        0.0
+      ]
+    }
+  ],
+  "id": 97,
+  "name": "Root",
+  "parentGroupId": 0
+}

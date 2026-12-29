@@ -7,16 +7,6 @@
       "basePrefabId": 94,
       "components": [
         {
-          "!type": "Sphere Collider",
-          "Offset": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "Radius": 0.0,
-          "allowedOverrides": 0
-        },
-        {
           "!type": "Model",
           "Custom Data": [
             0.0,
@@ -31,9 +21,19 @@
         },
         {
           "!type": "Rigid Body",
-          "Has Gravity": false,
+          "Has Gravity": true,
           "Is Kinematic": false,
-          "Mass": 0.0,
+          "Mass": 1.0,
+          "allowedOverrides": 0
+        },
+        {
+          "!type": "Sphere Collider",
+          "Offset": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Radius": 1.2000000476837158,
           "allowedOverrides": 0
         }
       ],

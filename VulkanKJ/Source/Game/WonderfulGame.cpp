@@ -21,21 +21,53 @@ void Wonder::WonderfulGame::Init(const std::vector<const char*>& aArgs)
     myCameraController.SetPosition(glm::vec3(0.0f, 1.0f, -5.0f));
     myCameraController.SetProjection(engine.GetSwapchainExtent().width, engine.GetSwapchainExtent().height);
     
+    myPhysicsWorld = std::make_unique<PhysicsWorld>();
+    
+    myPhysicsWorld->Initialize();
+    
     SceneId sceneToLoad = GetSceneRegistry().GetAnyId();
     
-    if (aArgs.size() > 1 && GetSceneRegistry().AssetWithNameExists(aArgs[1]))
+    if (aArgs.size() > 1)
     {
-        sceneToLoad = GetSceneRegistry().GetIDFromName(aArgs[1]);
+        if (GetSceneRegistry().AssetWithNameExists(aArgs[1]))
+        {
+            sceneToLoad = GetSceneRegistry().GetIDFromName(aArgs[1]);
+        }
+        else
+        {
+            LOG_WARNING("Scene %s was command line argument but could not be found",aArgs[1]);
+        }
+    }
+    else
+    {
+        LOG_INFO("%s","No scene argument was found");
+        sceneToLoad = GetSceneRegistry().GetIDFromName("Physics_Scene");
     }
     
     ECS::LoadSceneToECS(GetSceneRegistry().AccessAssetFromID(sceneToLoad));
     ECS::Entity::FlushFutures();
+    myPhysicsWorld->RegisterNewPhysicsEntities();
 }
 
 void Wonder::WonderfulGame::Update()
 {
+    auto& engine = Engine::GetInstance();
+    
     myCameraController.Update(true);
     myCameraController.SetSceneCameraInfo(mySceneObjectInfo);
+    
+    myFixedUpdateAccumulator += engine.GetDeltaTime();
+
+    while (myFixedUpdateAccumulator >= FIXED_UPDATE_TIME_STEP)
+    {
+        myPhysicsWorld->Simulate(FIXED_UPDATE_TIME_STEP);
+        myPhysicsWorld->PostSimulate();
+        
+        myFixedUpdateAccumulator -= FIXED_UPDATE_TIME_STEP;
+    }
+    
+    const float alpha = myFixedUpdateAccumulator * 1.f / FIXED_UPDATE_TIME_STEP;
+    myPhysicsWorld->Interpolate(alpha);
     
     ECS::Entity::FlushFutures();
     
@@ -49,7 +81,14 @@ void Wonder::WonderfulGame::Destroy()
     SceneRenderer::DestroySceneImageInfo(mySceneImageInfo);
     SceneRenderer::DestroySceneObjectInfo(mySceneObjectInfo);
     
+    myPhysicsWorld->ShutDown();
+    myPhysicsWorld = nullptr;
+    
     ECS::PopECS();
+}
+
+void Wonder::WonderfulGame::FixedUpdate()
+{
 }
 
 void Wonder::WonderfulGame::Render()

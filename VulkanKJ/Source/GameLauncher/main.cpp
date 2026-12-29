@@ -1,4 +1,7 @@
-#include "GameApp.h"
+#include "../Game/GameApp.h"
+
+#include <stdlib.h>
+#include <vector>
 
 int main([[maybe_unused]] const int argc, [[maybe_unused]] const char* argv[]) {
 	_putenv_s(

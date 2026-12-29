@@ -326,14 +326,14 @@ namespace DebugUtilities
 		const glm::vec3 halfSize = (aSize * 0.5f);
 
 		glm::vec3 vertices[8] = {
-			glm::vec3{-halfSize.x,  halfSize.y, -halfSize.z } * aRotation + aPosition,
-			glm::vec3{-halfSize.x,  halfSize.y,  halfSize.z } * aRotation + aPosition,
-			glm::vec3{ halfSize.x,  halfSize.y,  halfSize.z } * aRotation + aPosition,
-			glm::vec3{ halfSize.x,  halfSize.y, -halfSize.z } * aRotation + aPosition,
-			glm::vec3{-halfSize.x, -halfSize.y, -halfSize.z } * aRotation + aPosition,
-			glm::vec3{-halfSize.x, -halfSize.y,  halfSize.z } * aRotation + aPosition,
-			glm::vec3{ halfSize.x, -halfSize.y,  halfSize.z } * aRotation + aPosition,
-			glm::vec3{ halfSize.x, -halfSize.y, -halfSize.z } * aRotation + aPosition
+			aRotation * glm::vec3{-halfSize.x,  halfSize.y, -halfSize.z } + aPosition,
+			aRotation * glm::vec3{-halfSize.x,  halfSize.y,  halfSize.z }  + aPosition,
+			aRotation * glm::vec3{ halfSize.x,  halfSize.y,  halfSize.z }  + aPosition,
+			aRotation * glm::vec3{ halfSize.x,  halfSize.y, -halfSize.z }  + aPosition,
+			aRotation * glm::vec3{-halfSize.x, -halfSize.y, -halfSize.z }  + aPosition,
+			aRotation * glm::vec3{-halfSize.x, -halfSize.y,  halfSize.z }  + aPosition,
+			aRotation * glm::vec3{ halfSize.x, -halfSize.y,  halfSize.z }  + aPosition,
+			aRotation * glm::vec3{ halfSize.x, -halfSize.y, -halfSize.z }  + aPosition
 		};
 
 		// for (int i = 0; i < 8; ++i)

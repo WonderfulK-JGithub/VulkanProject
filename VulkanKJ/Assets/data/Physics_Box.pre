@@ -1,0 +1,61 @@
+{
+  "id": 98,
+  "myHeadObject": 99,
+  "name": "Physics_Box",
+  "objectDataList": [
+    {
+      "basePrefabId": 98,
+      "components": [
+        {
+          "!type": "Model",
+          "Custom Data": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Is Visible": false,
+          "Material": 1,
+          "Model": 219902325555201,
+          "allowedOverrides": 0
+        },
+        {
+          "!type": "Static Body",
+          "allowedOverrides": 0
+        },
+        {
+          "!type": "Box Collider",
+          "Offset": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Scale": [
+            1.0,
+            1.0,
+            0.5
+          ],
+          "allowedOverrides": 0
+        }
+      ],
+      "name": "Physics_Box",
+      "objectId": 99,
+      "parentId": 0,
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "translation": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  ]
+}

@@ -42,12 +42,16 @@ namespace Wonder
 		bool StartIfNotStarted();
 		glm::mat4x4 StopAndGetReference();
 
-		bool IsOver() const;
+		void SetIsVisible(bool aIsVisible);
+		
+		bool IsHovered() const;
 		bool IsManipulating() const;
 		bool IsDone() const;
+		bool IsVisible() const;
 	private:
 		glm::mat4x4 myReferenceOutput;
 		bool myHasStarted                      = false;
+		bool myIsVisible{};
 		ImGuizmo::OPERATION myCurrentOperation = ImGuizmo::TRANSLATE;
 		ImGuizmo::MODE myCurrentMode           = ImGuizmo::WORLD;
 		

@@ -9,4 +9,10 @@ namespace Wonder
     {
         return std::abs(a.x - b.x) + std::abs(a.y - b.y);
     }
+
+    template<int D, typename T>
+    glm::vec<D,T> Lerp(const glm::vec<D,T>& a, const glm::vec<D,T>& b, float t)
+    {
+        return a + (b - a) * t;
+    }
 }

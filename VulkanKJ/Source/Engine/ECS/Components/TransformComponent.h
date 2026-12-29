@@ -4,6 +4,7 @@
 #include <glm/gtx/quaternion.hpp>
 #include <glm/vec3.hpp>
 
+#include "Math/MathConstants.h"
 #include "Math/MatrixUtil.h"
 #include "Math/QuaternionUtil.h"
 
@@ -56,7 +57,7 @@ namespace Goose
         }
         
         glm::vec3 position{};
-        glm::quat rotation{ };
+        glm::quat rotation = Wonder::IDENTITY_QUAT;
         glm::vec3 scale{1.f,1.f,1.f};
     };
     

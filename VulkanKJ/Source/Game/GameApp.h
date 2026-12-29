@@ -1,8 +1,13 @@
 #pragma once
+#include <vector>
+#include <GLFW/glfw3.h>
 
-#include "Engine.h"
-#include "../Game/WonderfulGame.h"
-#include "Vulkan/VkScene.h"
+namespace Wonder
+{
+	class WonderfulGame;
+}
+
+class Engine;
 
 class GameApp
 {
@@ -15,7 +20,7 @@ public:
 private:
 	Engine* myVulkanEngine;
 	GLFWwindow* myWindow;
-	Wonder::WonderfulGame myGame;
+	Wonder::WonderfulGame* myGame;
 
 	void BuildGLFWWindow(int aWidth, int aHeight);
 	

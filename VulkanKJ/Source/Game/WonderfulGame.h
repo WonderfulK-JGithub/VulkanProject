@@ -1,10 +1,15 @@
 #pragma once
 #include <ECS/ECSInstance.h>
 #include <Input/CameraController.h>
+#include <Physics/PhysicsWorld.h>
 #include <Rendering/SceneRenderer.h>
+
+class PhysicsWorld;
 
 namespace Wonder
 {
+    constexpr float FIXED_UPDATE_TIME_STEP = 1 / 20.f;
+    
     class WonderfulGame
     {
     public:
@@ -13,6 +18,7 @@ namespace Wonder
         
         void Destroy();
     private:
+        void FixedUpdate();
         void Render();
         
         SceneRenderer::SceneObjectInfo mySceneObjectInfo;
@@ -20,5 +26,8 @@ namespace Wonder
         
         CameraController myCameraController;
         ECS::ECSInstance myECS;
+        
+        std::unique_ptr<PhysicsWorld> myPhysicsWorld;
+        float myFixedUpdateAccumulator{};
     };
 }

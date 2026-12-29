@@ -467,7 +467,7 @@ Engine& Engine::GetInstance()
 
 float Engine::GetDeltaTime() const
 {
-	return myDeltaTime;
+	return std::clamp(myDeltaTime,0.f,1.f);
 }
 
 float Engine::GetTotalTime() const

@@ -18,6 +18,7 @@
 #include <Math/Color.h>
 #include <Math/Conversions.h>
 #include <Math/VectorUtil.h>
+#include <Util/DebugUtilities.h>
 #include <Util/ImGuiColor.h>
 #include <Util/PostMaster/PostMaster.h>
 #include <Util/PostMaster/EventTypes.h>
@@ -984,6 +985,7 @@ void Wonder::PrefabDocument::DisplayGizmoEdit()
 {
 	if (myObjectSelection.IsEmpty() || myPickedObjectThisFrame)
 	{
+		myGizmo.SetIsVisible(false);
 		return;
 	}
 	
@@ -1086,9 +1088,12 @@ void Wonder::PrefabDocument::PrepareRenderInfo()
 {
 	myCameraController.SetSceneCameraInfo(mySceneObjectInfo);
 	mySceneObjectInfo.linePoints = myLineGrid.GetLinePoints();
+	mySceneObjectInfo.linePoints.clear();
 	
 	mySceneObjectInfo.instances.ClearInstances();
 	mySceneObjectInfo.pointLights.clear();
+	
+	DebugUtilities::AddSphereLines(mySceneObjectInfo.linePoints,{},3.f);
 
 	AddECSObjectInfo(mySceneObjectInfo,myObjectSelection,false);
 }
@@ -1102,7 +1107,7 @@ void Wonder::PrefabDocument::PickingCheck()
 								 static_cast<int>(mousePosScreen.y) - myEditorViewport.GetViewportPosition().y);
 	
 	if (MouseInput::IsButtonPressed(MouseInput::MouseButton::Left) && 
-		myPanelInfos[static_cast<uint32_t>(PanelNames::Viewport)] & PanelFlag_Hovered && myGizmo.IsOver() == false)
+		myPanelInfos[static_cast<uint32_t>(PanelNames::Viewport)] & PanelFlag_Hovered && myGizmo.IsHovered() == false)
 	{
 		myDragSelectStart = mousePos;
 		myDragSelectScreenStart = mousePosScreen;

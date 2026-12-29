@@ -1,4 +1,5 @@
 #include "ComponentType.h"
+#include "ECS/Components/Physics/BoxColliderComponent.h"
 #include "ECS/Components/Physics/RigidBodyComponent.h"
 #include "ECS/Components/Physics/SphereColliderComponent.h"
 #include "ECS/Components/Physics/StaticBodyComponent.h"
@@ -13,6 +14,7 @@ namespace Wonder
 	DECLARE_COMPONENT_TYPE(PointLightComponent)
 	
 	DECLARE_COMPONENT_TYPE(SphereColliderComponent)
+	DECLARE_COMPONENT_TYPE(BoxColliderComponent)
 	DECLARE_COMPONENT_TYPE(StaticBodyComponent)
 	DECLARE_COMPONENT_TYPE(RigidBodyComponent)
 	// DECLARE_COMPONENT_TYPE(AnimationModelComponent)
@@ -31,6 +33,7 @@ namespace Wonder
 	IMPLEMENT_COMPONENT_TYPE(PointLightComponent, "Point Light", nullptr)
 	
 	IMPLEMENT_COMPONENT_TYPE(SphereColliderComponent, "Sphere Collider", nullptr)
+	IMPLEMENT_COMPONENT_TYPE(BoxColliderComponent, "Box Collider", nullptr)
 	IMPLEMENT_COMPONENT_TYPE(StaticBodyComponent, "Static Body", nullptr)
 	IMPLEMENT_COMPONENT_TYPE(RigidBodyComponent, "Rigid Body", nullptr)
 }

@@ -45,6 +45,6 @@ namespace Wonder
     }
     inline glm::quat JoltToGlm(const JPH::Quat& aQuat)
     {
-        return { aQuat.GetX(), aQuat.GetY(), aQuat.GetZ(),aQuat.GetW() };
+        return { aQuat.GetW(), aQuat.GetX(), aQuat.GetY(),aQuat.GetZ() };
     }
 }

@@ -9,7 +9,7 @@
 #include <Vulkan/VkInit/Swapchain.h>
 
 bool Wonder::TransformGizmo::DrawAndApply(const Vulkan::CameraData& aCamera, const glm::mat4x4& aReferenceTransform,
-	glm::mat4x4& aTransformationOutput, glm::vec2 aViewportPos, glm::vec2 aViewportSize, const bool aOrthographic, bool aDisplay) 
+	glm::mat4x4& aTransformationOutput, const glm::vec2 aViewportPos, const glm::vec2 aViewportSize, const bool aOrthographic, const bool aDisplay) 
 {
 	ImGuizmo::SetID(ImGui::GetID(&aTransformationOutput));
 
@@ -84,12 +84,14 @@ bool Wonder::TransformGizmo::DrawAndApply(const Vulkan::CameraData& aCamera, con
 	
 
 	myReferenceOutput *= aTransformationOutput;
+	
+	myIsVisible = true;
 
 	return manipulated;
 }
 
 bool Wonder::TransformGizmo::DrawAndApplyTranslation(const Vulkan::CameraData& aCamera, const glm::vec3& aReferencePosition,
-	glm::vec3& aTranslationOutput, glm::vec2 aViewportPos, glm::vec2 aViewportSize, bool aOrthographic, bool aDisplay)
+	glm::vec3& aTranslationOutput, const glm::vec2 aViewportPos, const glm::vec2 aViewportSize, const bool aOrthographic, const bool aDisplay)
 {
 	const glm::mat4x4 referenceTransform = glm::translate(glm::mat4x4(1.f),aReferencePosition);
 	glm::mat4x4 outPut;
@@ -99,6 +101,7 @@ bool Wonder::TransformGizmo::DrawAndApplyTranslation(const Vulkan::CameraData& a
 	myCurrentOperation                 = savedOperation;
 
 	aTranslationOutput = outPut[3];
+	myIsVisible = true;
 	return result;
 }
 
@@ -207,9 +210,19 @@ glm::mat4x4 Wonder::TransformGizmo::StopAndGetReference()
 	return bruhCopy;
 }
 
-bool Wonder::TransformGizmo::IsOver() const
+void Wonder::TransformGizmo::SetIsVisible(const bool aIsVisible)
 {
-	return ImGuizmo::IsOver();
+	myIsVisible = aIsVisible;
+}
+
+bool Wonder::TransformGizmo::IsVisible() const
+{
+	return myIsVisible;
+}
+
+bool Wonder::TransformGizmo::IsHovered() const
+{
+	return ImGuizmo::IsOver() && myIsVisible;
 }
 
 bool Wonder::TransformGizmo::IsManipulating() const

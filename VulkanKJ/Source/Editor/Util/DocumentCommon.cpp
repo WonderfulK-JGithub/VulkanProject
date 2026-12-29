@@ -1,6 +1,7 @@
 ﻿#include "DocumentCommon.h"
 
 #include <ECS/View.hpp>
+#include <ECS/Components/Physics/BoxColliderComponent.h>
 #include <ECS/Components/Physics/SphereColliderComponent.h>
 #include <ECS/Components/Rendering/ModelComponent.h>
 #include <ECS/Components/Rendering/PointLightComponent.h>
@@ -123,17 +124,35 @@ void Wonder::Internal::AddECSPointLights()
 
 void Wonder::Internal::AddECSColliders()
 {
-    ECS::View<Goose::TransformComponent, SphereColliderComponent> view;
-    view.ForEachRegistry([&](const size_t aCount, [[maybe_unused]] const ECS::Entity* aEntities, const Goose::TransformComponent* aTransforms, 
-        const SphereColliderComponent* aSphereColliders)
     {
-        for (uint32_t i = 0; i < aCount; ++i)
+        ECS::View<Goose::TransformComponent, SphereColliderComponent> view;
+        view.ForEachRegistry([&](const size_t aCount, [[maybe_unused]] const ECS::Entity* aEntities, const Goose::TransformComponent* aTransforms, 
+            const SphereColliderComponent* aSphereColliders)
         {
-            const SphereColliderComponent& sphereCollider = aSphereColliders[i];
-            const Goose::TransformComponent& transform = aTransforms[i];
+            for (uint32_t i = 0; i < aCount; ++i)
+            {
+                const SphereColliderComponent& sphereCollider = aSphereColliders[i];
+                const Goose::TransformComponent& transform = aTransforms[i];
             
-            DebugUtilities::AddSphereLines(localCurrentSceneObjectInfo->linePoints,transform.position + sphereCollider.offset * transform.rotation,
-                sphereCollider.radius,glm::vec4{0.f,1.f,0.f,1.f});
-        }
-    });
+                DebugUtilities::AddSphereLines(localCurrentSceneObjectInfo->linePoints,transform.position + transform.rotation * sphereCollider.offset,
+                    sphereCollider.radius,glm::vec4{1.f,1.f,1.f,1.f});
+            }
+        });
+    }
+    
+    {
+        ECS::View<Goose::TransformComponent, BoxColliderComponent> view;
+        view.ForEachRegistry([&](const size_t aCount, [[maybe_unused]] const ECS::Entity* aEntities, const Goose::TransformComponent* aTransforms, 
+            const BoxColliderComponent* aBoxColliders)
+        {
+            for (uint32_t i = 0; i < aCount; ++i)
+            {
+                const BoxColliderComponent& boxCollider = aBoxColliders[i];
+                const Goose::TransformComponent& transform = aTransforms[i];
+            
+                DebugUtilities::AddBoxLines(localCurrentSceneObjectInfo->linePoints,transform.position + transform.rotation * boxCollider.offset,
+                    transform.rotation,boxCollider.scale * transform.scale,glm::vec4{1.f,1.f,1.f,1.f});
+            }
+        });
+    }
 }

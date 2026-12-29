@@ -1,6 +1,8 @@
 ﻿#pragma once
 
 #include <glm/vec3.hpp>
+#include <Jolt/Jolt.h>
+#include <Jolt/Physics/Body/BodyID.h>
 
 #include "ECS/Entity.h"
 #include "ECS/Reflection/ComponentReflectionUtil.h"
@@ -9,6 +11,15 @@ struct RigidBodyComponent
 {
     glm::vec3 linearVelocity{};
     glm::vec3 angularVelocity{};
+    
+    glm::vec3 previousPhysicsPosition{};
+    glm::vec3 currentPhysicsPosition{};
+    
+    glm::quat previousPhysicsRotation{};
+    glm::quat currentPhysicsRotation{};
+    
+    JPH::BodyID bodyID;
+    
     float mass{};
     bool isKinematic{};
     bool hasGravity{};

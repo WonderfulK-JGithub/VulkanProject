@@ -1,9 +1,13 @@
 #include "GameApp.h"
+
+#include <Engine.h>
 #include <string>
 #include <Input/KeyboardInput.h>
 #include <Input/MouseInput.h>
 #include <Shaders/Shaders.h>
 #include <Util/Logging/Logging.h>
+
+#include "WonderfulGame.h"
 
 GameApp::GameApp(int aWidth, int aHeight,const std::vector<const char*>& aArgs)
 {
@@ -18,13 +22,15 @@ GameApp::GameApp(int aWidth, int aHeight,const std::vector<const char*>& aArgs)
 	glfwSetMouseButtonCallback(myWindow, MouseInput::MouseInputCallback);
 	glfwSetScrollCallback(myWindow, MouseInput::ScrollCallback);
 	
-	myGame.Init(aArgs);
+	myGame = new Wonder::WonderfulGame();
+	myGame->Init(aArgs);
 }
 
 GameApp::~GameApp()
 {
-	myGame.Destroy();
+	myGame->Destroy();
 	
+	delete myGame;
 	delete myVulkanEngine;
 }
 
@@ -40,7 +46,7 @@ void GameApp::Run()
 		myVulkanEngine->BeginImgui();
 		myVulkanEngine->BeginRender();
 		
-		myGame.Update();
+		myGame->Update();
 		
 		Vulkan::DisplayDebugTab();
 		

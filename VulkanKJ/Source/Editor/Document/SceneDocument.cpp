@@ -690,6 +690,7 @@ void Wonder::SceneDocument::DisplayGizmoEdit()
 {
     if (myObjectSelection.IsEmpty() || myPickedObjectThisFrame)
 	{
+    	myGizmo.SetIsVisible(false);
 		return;
 	}
 	
@@ -1218,7 +1219,7 @@ void Wonder::SceneDocument::PickingCheck()
 								 static_cast<int>(mousePosScreen.y) - myEditorViewport.GetViewportPosition().y);
 	
 	if (MouseInput::IsButtonPressed(MouseInput::MouseButton::Left) && 
-		myPanelInfos[static_cast<uint32_t>(PanelNames::Viewport)] & PanelFlag_Hovered && myGizmo.IsOver() == false)
+		myPanelInfos[static_cast<uint32_t>(PanelNames::Viewport)] & PanelFlag_Hovered && myGizmo.IsHovered() == false)
 	{
 		myDragSelectStart = mousePos;
 		myDragSelectScreenStart = mousePosScreen;
