@@ -11,10 +11,10 @@ public:
     System();
     
     template<typename ...Ignores>
-    System(ViewIgnoreFilter<Ignores...> aFilter);
+    System(ViewIgnore<Ignores...> aFilter);
     
     template<typename ...Ignores>
-    View<T...>& UpdateAndAccessView(ViewIgnoreFilter<Ignores...> aFilter);
+    View<T...>& UpdateAndAccessView(ViewIgnore<Ignores...> aFilter);
     View<T...>& UpdateAndAccessView();
     
 private:
@@ -31,7 +31,7 @@ System<T...>::System()
 
 template <typename ... T>
 template <typename ... Ignores>
-System<T...>::System(ViewIgnoreFilter<Ignores...> aFilter)
+System<T...>::System(ViewIgnore<Ignores...> aFilter)
     : myView(aFilter)
 {
     myCreationTime = globalCurrentECS->archetypeManager.GetLastCreationTime();
@@ -39,7 +39,7 @@ System<T...>::System(ViewIgnoreFilter<Ignores...> aFilter)
 
 template <typename ... T>
 template <typename ... Ignores>
-View<T...>& System<T...>::UpdateAndAccessView(ViewIgnoreFilter<Ignores...> aFilter)
+View<T...>& System<T...>::UpdateAndAccessView(ViewIgnore<Ignores...> aFilter)
 {
     const unsigned lastCreationTime = globalCurrentECS->archetypeManager.GetLastCreationTime();
     if (lastCreationTime > myCreationTime) [[unlikely]]

@@ -6,6 +6,7 @@
 #include "Jolt/Physics/Body/BodyCreationSettings.h"
 #include "Jolt/Physics/Collision/Shape/SphereShape.h"
 #include "PhysicsCommon.h"
+#include "ECS/Components/TagComponents.h"
 #include "Math/VectorUtil.h"
 
 static void TraceImpl(const char *inFMT, ...)
@@ -110,13 +111,14 @@ void PhysicsWorld::Interpolate(const float aAlpha)
 
 void PhysicsWorld::RegisterNewPhysicsEntities()
 {
+    constexpr ECS::ViewWithAny<ECS::Awoken> awakeFilter;
     {
-        ECS::View<Goose::TransformComponent, StaticBodyComponent, SphereColliderComponent> view{};
+        ECS::View<Goose::TransformComponent, StaticBodyComponent, SphereColliderComponent> view{awakeFilter};
         view.ForEach([this](ECS::Entity aEntity, const Goose::TransformComponent& aTransform, 
             StaticBodyComponent& aStaticBody, const SphereColliderComponent& aCollider)
         { 
             JPH::ShapeRefC shape = CreateShapeOfCollider(aCollider,aTransform);
-            JPH::Body* body = CreateStaticBody(aTransform,shape);
+            JPH::Body* body = CreateStaticBody(aTransform,aStaticBody,shape);
             aStaticBody.bodyID = body->GetID();
         
             bodyIdToEntity.insert({body->GetID(),aEntity});
@@ -125,12 +127,12 @@ void PhysicsWorld::RegisterNewPhysicsEntities()
     }
 
     {
-        ECS::View<Goose::TransformComponent, StaticBodyComponent, BoxColliderComponent> view{};
+        ECS::View<Goose::TransformComponent, StaticBodyComponent, BoxColliderComponent> view{awakeFilter};
         view.ForEach([this](ECS::Entity aEntity, const Goose::TransformComponent& aTransform, 
             StaticBodyComponent& aStaticBody, const BoxColliderComponent& aCollider)
         { 
             JPH::ShapeRefC shape = CreateShapeOfCollider(aCollider,aTransform);
-            JPH::Body* body = CreateStaticBody(aTransform,shape);
+            JPH::Body* body = CreateStaticBody(aTransform,aStaticBody,shape);
             aStaticBody.bodyID = body->GetID();
         
             bodyIdToEntity.insert({body->GetID(),aEntity});
@@ -139,7 +141,7 @@ void PhysicsWorld::RegisterNewPhysicsEntities()
     }
     
     {
-        ECS::View<Goose::TransformComponent, RigidBodyComponent, SphereColliderComponent> view{};
+        ECS::View<Goose::TransformComponent, RigidBodyComponent, SphereColliderComponent> view{awakeFilter};
         view.ForEach([this](ECS::Entity aEntity, const Goose::TransformComponent& aTransform, 
             RigidBodyComponent& aRigidBody, const SphereColliderComponent& aCollider)
         { 
@@ -217,7 +219,7 @@ JPH::ShapeRefC PhysicsWorld::CreateShapeOfCollider(const BoxColliderComponent& a
     return result.Get();
 }
 
-JPH::Body* PhysicsWorld::CreateStaticBody(const Goose::TransformComponent& aTransform,const JPH::ShapeRefC& aShape)
+JPH::Body* PhysicsWorld::CreateStaticBody(const Goose::TransformComponent& aTransform,const StaticBodyComponent& aStaticBody,const JPH::ShapeRefC& aShape)
 {
     const glm::vec3 position = aTransform.position;
 
@@ -227,8 +229,7 @@ JPH::Body* PhysicsWorld::CreateStaticBody(const Goose::TransformComponent& aTran
         aShape, Wonder::GlmToJolt(position), 
         Wonder::GlmToJolt(aTransform.rotation),
         JPH::EMotionType::Static,
-        //static_cast<JPH::ObjectLayer>(aEntity.GetLayer()),
-        Wonder::Layers::NON_MOVING
+        static_cast<JPH::ObjectLayer>(aStaticBody.layerProperty.layer)
     };
       		
     bodySettings.mIsSensor = false;//aInfo.isTrigger;
@@ -248,7 +249,7 @@ JPH::Body* PhysicsWorld::CreateRigidBody(const Goose::TransformComponent& aTrans
         Wonder::GlmToJolt(aTransform.rotation),
         aRigidBody.isKinematic ? JPH::EMotionType::Kinematic : JPH::EMotionType::Dynamic,
         //static_cast<JPH::ObjectLayer>(aEntity.GetLayer()),
-        Wonder::Layers::MOVING
+        static_cast<JPH::ObjectLayer>(aRigidBody.layerProperty.layer)
     };
     
     bodySettings.mOverrideMassProperties = JPH::EOverrideMassProperties::MassAndInertiaProvided;

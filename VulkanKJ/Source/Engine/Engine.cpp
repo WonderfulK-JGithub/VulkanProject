@@ -18,6 +18,7 @@
 #include "ECS/Reflection/ComponentTypeConstraints.h"
 #include "ID/IdFunctions.h"
 #include "Input/KeyboardInput.h"
+#include "Physics/Layers/PhysicsLayers.h"
 #include "Vulkan/Image/Sampler.h"
 #include "Vulkan/VkInit/Descriptors.h"
 #include "Vulkan/VkInit/RenderPass.h"
@@ -44,6 +45,7 @@ Engine::Engine(int aWidth, int aHeight, GLFWwindow* aWindow) {
 
 	Wonder::LoadSettings();
 	Wonder::LoadIdCounters();
+	Wonder::PhysicsLayers::LoadLayers();
 
 	Wonder::EnsureComponentTypesAreLoaded();
 	Wonder::ComponentTypeBase::FinalizeTypeRegistry();

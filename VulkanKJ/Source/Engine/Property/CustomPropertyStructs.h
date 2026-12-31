@@ -2,6 +2,8 @@
 #include <glm/vec3.hpp>
 #include <glm/vec4.hpp>
 
+#include "Physics/Layers/PhysicsLayers.h"
+
 namespace Wonder
 {
     struct ColorAlphaProperty
@@ -16,5 +18,20 @@ namespace Wonder
         {
             return {color.r, color.g, color.b, 1.f};
         }
+    };
+    
+    enum class PhysicsLayerEditType
+    {
+        StaticOnly,
+        DynamicOnly,
+    };
+    
+    struct StaticPhysicsLayerProperty
+    {
+        PhysicsLayers::PhysicsLayer layer{PhysicsLayers::DEFAULT_STATIC_LAYER};
+    };
+    struct DynamicPhysicsLayerProperty
+    {
+        PhysicsLayers::PhysicsLayer layer{PhysicsLayers::DEFAULT_DYNAMIC_LAYER};
     };
 }

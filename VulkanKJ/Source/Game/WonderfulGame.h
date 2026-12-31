@@ -17,9 +17,14 @@ namespace Wonder
         void Update();
         
         void Destroy();
+        
+        void GameFlushFutures();
     private:
-        void FixedUpdate();
+        void AwakeCheck();
+        
         void Render();
+        
+        void DefineGameStates();
         
         SceneRenderer::SceneObjectInfo mySceneObjectInfo;
         SceneRenderer::SceneImageInfo mySceneImageInfo;

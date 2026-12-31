@@ -36,6 +36,9 @@ void SaveProperty(const Wonder::ColorAlphaProperty& aValue, nlohmann::json& aJso
 void SaveProperty(const std::string& aValue, nlohmann::json& aJsonData, const char* aValueName);
 void SaveProperty(const Tga::StringId& aValue, nlohmann::json& aJsonData, const char* aValueName);
 
+void SaveProperty(const Wonder::StaticPhysicsLayerProperty& aValue, nlohmann::json& aJsonData, const char* aValueName);
+void SaveProperty(const Wonder::DynamicPhysicsLayerProperty& aValue, nlohmann::json& aJsonData, const char* aValueName);
+
 template<typename T>
 void SaveProperty(const std::vector<T>& aValue, nlohmann::json& aJsonData, const char* aValueName)
 {
@@ -95,6 +98,9 @@ void LoadProperty(Wonder::ColorProperty& aValue, const nlohmann::json& aJsonData
 void LoadProperty(Wonder::ColorAlphaProperty& aValue, const nlohmann::json& aJsonData, const char* aValueName);
 void LoadProperty(std::string& aValue, const nlohmann::json& aJsonData, const char* aValueName);
 void LoadProperty(Tga::StringId& aValue, const nlohmann::json& aJsonData, const char* aValueName);
+
+void LoadProperty(Wonder::StaticPhysicsLayerProperty& aValue,const nlohmann::json& aJsonData, const char* aValueName);
+void LoadProperty(Wonder::DynamicPhysicsLayerProperty& aValue,const nlohmann::json& aJsonData, const char* aValueName);
 
 template<typename T>
 static void LoadProperty(std::vector<T>& aValue, const nlohmann::json& aJsonData, const char* aValueName);

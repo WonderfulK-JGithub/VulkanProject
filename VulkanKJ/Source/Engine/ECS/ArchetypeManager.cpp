@@ -128,4 +128,17 @@ namespace ECS
 
 		return true;
 	}
+
+	bool ArchetypeManager::ArchetypeHasAnyComponent(const Archetype* aArchetype, const std::vector<ComponentID>& aComponents)
+	{
+		for (ComponentID componentID : aComponents)
+		{
+			if (aArchetype->componentSet.contains(componentID))
+			{
+				return true;
+			}
+		}
+
+		return false;
+	}
 }

@@ -33,7 +33,6 @@ namespace ECS
 		bool isStatic = false;
 		bool isActive = true;
 		bool isParent = false;
-		Wonder::LayerIndex layer{};
 		EntityID parent = INVALID_ENTITY;
 		EntityID headEntity = INVALID_ENTITY;
 		EntityID rootEntity = INVALID_ENTITY;

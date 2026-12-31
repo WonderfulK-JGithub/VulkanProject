@@ -13,6 +13,7 @@
 #include <Util/Logging/Logging.h>
 
 #include "EditorGlobals.h"
+#include "EditorWindows.h"
 #include "AssetManagement/TextureAsset.h"
 
 #include "AssetBrowser/AssetBrowser.h"
@@ -77,6 +78,8 @@ void WonderfulEditor::Init()
 
 void WonderfulEditor::Update()
 {
+    Wonder::DisplayOpenWindows();
+    
     for (uint32_t i = 0; i < static_cast<uint32_t>(myDocuments.size()); ++i)
     {
         if (myDocuments[i]->ShouldClose())
@@ -236,9 +239,19 @@ void WonderfulEditor::DisplayTopBar() const
 
 		ImGui::EndMenu();
 	}
+    if (ImGui::BeginMenu("Edit"))
+    {
+        if (ImGui::BeginMenu("Project Settings"))
+        {
+            if (ImGui::MenuItem("Physics"))
+            {
+                Wonder::OpenWindow(Wonder::EditorWindowType_PhysicsLayers);
+            }
+            ImGui::EndMenu();
+        }
 
-	
-	
+        ImGui::EndMenu();
+    }
 	
 	ImGui::EndMenuBar();
 	

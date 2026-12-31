@@ -40,7 +40,6 @@ namespace Wonder
     constexpr const char* ID_JSON_KEY = "id";
     constexpr const char* NAME_JSON_KEY = "name";
     
-    using LayerIndex = uint32_t;
     using UserIndex = uint64_t;
     
     enum InfoFlag

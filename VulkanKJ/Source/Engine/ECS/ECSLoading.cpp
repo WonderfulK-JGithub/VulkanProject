@@ -18,9 +18,8 @@ namespace ECS
         for (auto& childObjectId : children)
         {
             const bool isStatic            = false;
-            const Wonder::LayerIndex layer = 0;
 
-            const EntityID childEntityId = ECS::CreateEntity(isStatic, layer,childObjectId,aHeadEntityId,aRootEntityId).GetID();
+            const EntityID childEntityId = ECS::CreateEntity(isStatic,childObjectId,aHeadEntityId,aRootEntityId).GetID();
             globalCurrentECS->referenceToIdMap.insert_or_assign(ECS::EntityReference{.headEntityId = aHeadEntityId,.prefabObjectId = childObjectId},childEntityId);
             AssignParentToEntity(childEntityId,aParentEntityID);
             
@@ -77,9 +76,8 @@ namespace ECS
         const Wonder::PrefabObjectData& headObjectData = prefabObjects.at(aPrefab.GetHeadObjectId());
 
         const bool isStatic            = false;
-        const Wonder::LayerIndex layer = 0;
 
-        ECS::CreateEntity(isStatic, layer,aHeadEntityId,aPrefab.GetHeadObjectId(),aHeadEntityId,aHeadEntityId).GetID();
+        ECS::CreateEntity(isStatic,aHeadEntityId,aPrefab.GetHeadObjectId(),aHeadEntityId,aHeadEntityId).GetID();
         
         {
             *ECS::Entity(aHeadEntityId).GetTransform() = aTransform;

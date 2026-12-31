@@ -29,6 +29,9 @@ namespace Goose
 		void reserve(size_t aCapacity);
 		
 		void push_back(const KeyType& aValue);
+		
+		std::vector<KeyType>::iterator begin();
+		std::vector<KeyType>::iterator end();
 
 		[[nodiscard]] size_t size() const;
 		[[nodiscard]] bool empty() const;
@@ -148,6 +151,18 @@ namespace Goose
 		}
 		
 		myKeys.push_back(aValue);
+	}
+
+	template<typename KeyType, typename IndexType>
+	typename std::vector<KeyType>::iterator VectorSet<KeyType, IndexType>::begin()
+	{
+		return myKeys.begin();
+	}
+
+	template<typename KeyType, typename IndexType>
+	typename std::vector<KeyType>::iterator VectorSet<KeyType, IndexType>::end()
+	{
+		return myKeys.end();
 	}
 
 	template<typename KeyType, typename IndexType>

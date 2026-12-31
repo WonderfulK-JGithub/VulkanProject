@@ -3,15 +3,16 @@
 #include <iostream>
 #include <ranges>
 
+#include "Components/TagComponents.h"
 #include "Util/Container/MappedVector.hpp"
-
+#include "Util/Container/VectorSet.h"
 
 std::unordered_map<ECS::ComponentID, ECS::Internal::FutureComponentsArray> ECS::Entity::ourFutureComponents{};
-std::unordered_map<ECS::ComponentID, std::vector<ECS::EntityID>> ECS::Entity::ourFutureRemovedComponents{};
+std::unordered_map<ECS::ComponentID, Goose::VectorSet<ECS::EntityID>> ECS::Entity::ourFutureRemovedComponents{};
 
 namespace 
 {
-    std::vector<ECS::EntityID> locToEraseEntities;
+    Goose::VectorSet<ECS::EntityID> locToEraseEntities;
     std::vector<ECS::EntityID> locToEmplaceEntities;
 }
 
@@ -106,28 +107,6 @@ namespace ECS
         GetEntityRecord(myEntityID).isActive = aIsActive;
     }
 
-    void Entity::SetLayer(Wonder::LayerIndex aLayer)
-    {
-        if (IsValid() == false)
-        {
-            LOG_ERROR("Tried to get the layer of an invalid entity");
-            return;
-        }
-
-        GetEntityRecord(myEntityID).layer = aLayer;
-    }
-
-    Wonder::LayerIndex Entity::GetLayer() const
-    {
-        if (IsValid() == false)
-        {
-            LOG_ERROR("Tried to get the layer of an invalid entity");
-            return 0;
-        }
-
-        return GetEntityRecord(myEntityID).layer;
-    }
-
     Wonder::PrefabObjectId Entity::GetPrefabObjectId() const
     {
         return GetEntityRecord(myEntityID).prefabObjectId;
@@ -165,17 +144,18 @@ namespace ECS
         return myEntityID == aEntity.myEntityID;
     }
 
-    Entity CreateEntity(const bool aIsStatic, const Wonder::LayerIndex aLayer,Wonder::PrefabObjectId aPrefabObjectId,
+    Entity CreateEntity(const bool aIsStatic,Wonder::PrefabObjectId aPrefabObjectId,
         ECS::EntityID aHeadEntity,EntityID rootEntity, const std::string_view aName)
     {
-    	return CreateEntity(aIsStatic, aLayer, Internal::globalNextFreeEntityID++,aPrefabObjectId,aHeadEntity,rootEntity, aName);
+    	return CreateEntity(aIsStatic, Internal::globalNextFreeEntityID++,aPrefabObjectId,aHeadEntity,rootEntity, aName);
     }
 
-    Entity CreateEntity(const bool aIsStatic, const Wonder::LayerIndex aLayer, const EntityID aID,
+    Entity CreateEntity(const bool aIsStatic, const EntityID aID,
         Wonder::PrefabObjectId aPrefabObjectId,ECS::EntityID aHeadEntity,EntityID rootEntity,const std::string_view aName)
     {
         ComponentID transformID = ECS::GetComponentID<Goose::TransformComponent>();
-        Archetype& archetype = globalCurrentECS->archetypeManager.GetArchetype(std::set{ transformID });
+        ComponentID awakeId = ECS::GetComponentID<Awoken>();
+        Archetype& archetype = globalCurrentECS->archetypeManager.GetArchetype(std::set{ transformID,awakeId });
         if (globalCurrentECS->entityRecords.contains(aID))
         {
             LOG_WARNING("Tried to create an entity with an already existing ID! old: %s new: %s", globalCurrentECS->entityRecords[aID].name.data(), aName.data());
@@ -187,7 +167,6 @@ namespace ECS
             .isStatic = aIsStatic,
             .isActive = true,
             .isParent = false,
-            .layer = aLayer,
             .parent = INVALID_ENTITY,
             .headEntity = aHeadEntity,
             .rootEntity = rootEntity,
@@ -213,15 +192,16 @@ namespace ECS
         return aID;
     }
 
-    void DeleteEntityFast(EntityID aEntity)
+    void DeleteEntityFast(const EntityID aEntity)
     {
-        if (std::ranges::find(locToEraseEntities, aEntity) != locToEraseEntities.end())
+        if (locToEraseEntities.insert(aEntity) == false)
         {
             LOG_WARNING("Tried to delete a already deleted entity!");
-            return;
         }
-
-        locToEraseEntities.emplace_back(aEntity);
+        else
+        {
+            ECS::Entity(aEntity).AddComponent<Destroyed>();
+        }
     }
 
     void DeleteEntity(const Entity aEntity)
@@ -377,7 +357,21 @@ namespace ECS
             }
         }
     }
-    
+
+    void Entity::FlushFutureRemove()
+    {
+        FlushFutureRemovedComponents();
+
+        FlushFutureRemovedEntities();
+    }
+
+    void Entity::FlushFuturesAdd()
+    {
+        FlushFutureCreatedEntities();
+
+        FlushFutureComponents();
+    }
+
     void Entity::ParentUpdate(const EntityID aParentEntityId)
     {
         auto it = globalCurrentECS->parents.find(aParentEntityId);
@@ -409,10 +403,16 @@ namespace ECS
             for (unsigned int i = 0; i < futureComponentArray.componentCount; ++i)
             {
                 EntityID entityID = futureComponentArray.entityIDs[i];
-                const EntityRecord& record = GetEntityRecord(entityID);
+                
+                const EntityRecord* record = globalCurrentECS->entityRecords.find(entityID);
+                
+                if (record == nullptr)
+                {
+                    continue;
+                }
 
                 // get old and new archetype
-                Archetype* oldArchetype = record.archetype;
+                Archetype* oldArchetype = record->archetype;
                 Archetype* newArchetype;
                 auto archetypeEdge = oldArchetype->archetypeEdgeUp.find(componentID);
                 if (archetypeEdge != oldArchetype->archetypeEdgeUp.end())
@@ -534,23 +534,29 @@ namespace ECS
         }
     }
 
-    void Entity::FlushFutures()
+    void Entity::FlushFutureRemovedEntities()
     {
-        FlushFutureRemovedComponents();
-
-        for (EntityID locToDeleteEntity : locToEraseEntities)
+        for (uint32_t i = 0; i < locToEraseEntities.size(); ++i)
         {
-            EraseEntity(locToDeleteEntity);
+            EraseEntity(locToEraseEntities[i]);
         }
         locToEraseEntities.clear();
+    }
 
+    void Entity::FlushFutureCreatedEntities()
+    {
         for (EntityID locToEmplaceEntity : locToEmplaceEntities)
         {
             EmplaceEntity(locToEmplaceEntity);
         }
         locToEmplaceEntities.clear();
+    }
 
-        FlushFutureComponents();
+    void Entity::FlushFutures()
+    {
+        FlushFutureRemove();
+        
+        FlushFuturesAdd();
     }
 
     void Entity::CreateFutureArray(const ComponentID aID, const size_t aSize)

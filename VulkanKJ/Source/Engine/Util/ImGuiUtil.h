@@ -11,6 +11,8 @@
 #include "Clipboard/Clipboard.h"
 #include "Clipboard/VariableCopyItem.h"
 #include "Container/FixedString.h"
+#include "Physics/Layers/PhysicsLayers.h"
+#include "Property/CustomPropertyStructs.h"
 
 namespace KeyboardInput
 {
@@ -134,7 +136,7 @@ namespace Wonder::ImGuiUtil
 
 	bool DisplayMultiCombo(const char* aLabel, const char* aPreview, const char** aNames,bool* aSelection, int aCount);
 
-	uint8_t DisplayLayerEdit(const char* aLabel, uint32_t& aLayerIndex);
+	uint8_t DisplayLayerEdit(const char* aLabel, PhysicsLayers::PhysicsLayer& aCurrentLayer,PhysicsLayerEditType aEditType);
 	uint8_t DisplayLayerMaskEdit(const char* aLabel, uint32_t& aLayerMask);
 
 	// uint8_t DisplayUserIndexEdit(const char* aLabel,UserIndex& aUserIndex);
@@ -175,7 +177,6 @@ namespace Wonder::ImGuiUtil
 	uint8_t DisplayTextInput(const char* aLabel, Goose::String32& aText, bool aConstantUpdate = false, bool aMultiLine = false);
 	uint8_t DisplayTextInput(const char* aLabel, Goose::String64& aText, bool aConstantUpdate = false, bool aMultiLine = false);
 	uint8_t DisplaySearchInput(const char* aLabel, Goose::String64& aText, const char* aHint = "Search...", bool aConstantUpdate = false, ImGuiInputTextCallback aInputTextCallback = nullptr);
-
 
 	uint8_t DisplayEnumDropdown(const char* label, const std::vector<const char*>& enumList, int* v);
 	

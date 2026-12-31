@@ -19,7 +19,13 @@ namespace ECS
     };
 
     template<typename ...Ignores>
-    struct ViewIgnoreFilter
+    struct ViewIgnore
+    {
+	    
+    };
+    
+    template<typename ...WithAny>
+    struct ViewWithAny
     {
 	    
     };
@@ -34,7 +40,10 @@ public:
     View();
 
     template<typename ...Ignores>
-    View(ViewIgnoreFilter<Ignores...> aFilter);
+    View(ViewIgnore<Ignores...> aIgnore);
+    
+    template<typename ...WithAny>
+    View(ViewWithAny<WithAny...> aWithAny);
 
     using iterator = ComponentIterator<T...>;
     iterator begin();
@@ -77,7 +86,7 @@ View<T...>::View()
 
 template<typename ... T>
 template<typename ... Ignores>
-View<T...>::View([[maybe_unused]] ViewIgnoreFilter<Ignores...> aFilter)
+View<T...>::View([[maybe_unused]] ViewIgnore<Ignores...> aIgnore)
 {
     std::vector<ComponentID> componentIDs{ ECS::GetComponentID<T>()... };
     std::vector<ComponentID> filteredIDs{ ECS::GetComponentID<Ignores>()... };
@@ -88,6 +97,27 @@ View<T...>::View([[maybe_unused]] ViewIgnoreFilter<Ignores...> aFilter)
 
         if (globalCurrentECS->archetypeManager.ArchetypeHasComponents(archetype, componentIDs) && 
             passesFilter && archetype->entityCount != 0)
+        {
+            myArchetypes.emplace_back(archetype);
+            std::array<ComponentArray, sizeof...(T)> componentArrays{ archetype->componentArrays.at(ECS::GetComponentID<T>())... };
+            myComponentArrays.push_back(componentArrays);
+        }
+    }
+}
+
+template<typename ... T>
+template<typename ... WithAny>
+View<T...>::View(ViewWithAny<WithAny...>)
+{
+    std::vector<ComponentID> componentIDs{ ECS::GetComponentID<T>()... };
+    std::vector<ComponentID> withAnyIds{ ECS::GetComponentID<WithAny>()... };
+
+    for (Archetype* archetype : globalCurrentECS->archetypeManager.GetArchetypes())
+    {
+        const bool passesWithAny = withAnyIds.empty() || globalCurrentECS->archetypeManager.ArchetypeHasComponents(archetype, withAnyIds);
+
+        if (globalCurrentECS->archetypeManager.ArchetypeHasComponents(archetype, componentIDs) && 
+            passesWithAny && archetype->entityCount != 0)
         {
             myArchetypes.emplace_back(archetype);
             std::array<ComponentArray, sizeof...(T)> componentArrays{ archetype->componentArrays.at(ECS::GetComponentID<T>())... };

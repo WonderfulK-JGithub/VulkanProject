@@ -14,6 +14,7 @@
 //#include <WinPixEventRuntime/Instrumenation.h>
 
 #include "ECSInstance.h"
+#include "Util/Container/VectorSet.h"
 #include "Util/Logging/Logging.h"
 
 namespace ECS
@@ -65,6 +66,9 @@ namespace ECS
 		template<class Component>
 		bool RemoveComponent();
 		
+		template<class Component>
+		void RemoveComponentFast();
+		
 		bool IsValid() const;
 
 		bool IsStatic() const;
@@ -73,9 +77,6 @@ namespace ECS
 		bool IsActive() const;
 		void SetIsActive(bool aIsActive) const;
 		
-		void SetLayer(Wonder::LayerIndex aLayer);
-
-		Wonder::LayerIndex GetLayer() const;
 		Wonder::PrefabObjectId GetPrefabObjectId() const; 
 
 		const char* GetName() const;
@@ -83,26 +84,30 @@ namespace ECS
 		bool operator==(const Entity& aEntity) const;
 
 		static void FlushFutures();
-
+		
+		static void FlushFutureRemove();
+		static void FlushFuturesAdd();
+		
 		static void CreateFutureArray(ComponentID aID, size_t aSize);
 		static void ParentUpdate(const EntityID aParentEntity);
 	private:
 		EntityID myEntityID;
 
 		static std::unordered_map<ComponentID, Internal::FutureComponentsArray> ourFutureComponents;
-		static std::unordered_map<ComponentID, std::vector<EntityID>> ourFutureRemovedComponents;
+		static std::unordered_map<ComponentID, Goose::VectorSet<ECS::EntityID>> ourFutureRemovedComponents;
 
 		static void MoveComponentData(EntityID aEntityID, Archetype* oldArchetype, Archetype* newArchetype, const std::set<ComponentID>& aComponentIDsToMove);
-
 		
 		
 		static void FlushFutureComponents();
 		static void FlushFutureRemovedComponents();
+		static void FlushFutureRemovedEntities();
+		static void FlushFutureCreatedEntities();
 	};
 
-	Entity CreateEntity(bool aIsStatic = false, Wonder::LayerIndex aLayer = 0,Wonder::PrefabObjectId aPrefabObjectId = Wonder::NULL_PREFAB_OBJECT,
+	Entity CreateEntity(bool aIsStatic = false,Wonder::PrefabObjectId aPrefabObjectId = Wonder::NULL_PREFAB_OBJECT,
 		ECS::EntityID aHeadEntity = INVALID_ENTITY,EntityID rootEntity = INVALID_ENTITY,std::string_view aName = "Undefined");
-	Entity CreateEntity(bool aIsStatic, Wonder::LayerIndex aLayer, EntityID aID,
+	Entity CreateEntity(bool aIsStatic, EntityID aID,
 		Wonder::PrefabObjectId aPrefabObjectId = Wonder::NULL_PREFAB_OBJECT,ECS::EntityID aHeadEntity = INVALID_ENTITY,
 		EntityID rootEntity = INVALID_ENTITY, std::string_view aName = "Undefined");
 	void DeleteEntityFast(EntityID aEntity);
@@ -316,8 +321,8 @@ namespace ECS
 
 		const ComponentID removedComponentID = GetComponentID<Component>();
 
-		std::vector<EntityID>& toRemoveComponents = ourFutureRemovedComponents[removedComponentID];
-		if (std::ranges::find(toRemoveComponents, myEntityID) != toRemoveComponents.end())
+		Goose::VectorSet<EntityID>& toRemoveComponents = ourFutureRemovedComponents[removedComponentID];
+		if (toRemoveComponents.insert(myEntityID) == false)
 		{
 			return false;
 		}
@@ -328,14 +333,27 @@ namespace ECS
 		{
 			return false;
 		}
-
-		toRemoveComponents.emplace_back(myEntityID);
+		
 		Component* component = GetComponent<Component>();
 
 		ECS::OnComponentDelete(*component);
 		ECS::OnComponentDelete(static_cast<Entity>(myEntityID), *component);
 
 		return true;
+	}
+
+	template<class Component>
+	void Entity::RemoveComponentFast()
+	{
+		const ComponentID removedComponentID = GetComponentID<Component>();
+
+		Goose::VectorSet<EntityID>& toRemoveComponents = ourFutureRemovedComponents[removedComponentID];
+
+		toRemoveComponents.insert(myEntityID);
+		Component* component = GetComponent<Component>();
+
+		ECS::OnComponentDelete(*component);
+		ECS::OnComponentDelete(static_cast<Entity>(myEntityID), *component);
 	}
 
 	template <typename ... Components>

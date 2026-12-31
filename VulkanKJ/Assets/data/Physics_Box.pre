@@ -21,6 +21,7 @@
         },
         {
           "!type": "Static Body",
+          "Layer": 3,
           "allowedOverrides": 0
         },
         {

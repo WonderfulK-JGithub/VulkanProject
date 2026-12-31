@@ -71,6 +71,18 @@ void LoadProperty(Tga::StringId& aValue, const nlohmann::json& aJsonData, const 
 	aValue = Tga::StringRegistry::RegisterOrGetString(aJsonData[aValueName]);
 }
 
+void LoadProperty(Wonder::StaticPhysicsLayerProperty& aValue,const nlohmann::json& aJsonData, const char* aValueName)
+{
+	LOAD_SAFE_GUARD(aJsonData, aValueName);
+	aValue.layer = aJsonData[aValueName];
+}
+
+void LoadProperty(Wonder::DynamicPhysicsLayerProperty& aValue,const nlohmann::json& aJsonData, const char* aValueName)
+{
+	LOAD_SAFE_GUARD(aJsonData, aValueName);
+	aValue.layer = aJsonData[aValueName];
+}
+
 void SaveProperty(const bool& aValue, nlohmann::json& aJsonData, const char* aValueName)
 {
 	aJsonData[aValueName] = aValue;
@@ -123,5 +135,15 @@ void SaveProperty(const std::string& aValue, nlohmann::json& aJsonData, const ch
 void SaveProperty(const Tga::StringId& aValue, nlohmann::json& aJsonData, const char* aValueName)
 {
 	aJsonData[aValueName] = aValue.GetString();
+}
+
+void SaveProperty(const Wonder::StaticPhysicsLayerProperty& aValue, nlohmann::json& aJsonData, const char* aValueName)
+{
+	aJsonData[aValueName] = aValue.layer;
+}
+
+void SaveProperty(const Wonder::DynamicPhysicsLayerProperty& aValue, nlohmann::json& aJsonData, const char* aValueName)
+{
+	aJsonData[aValueName] = aValue.layer;
 }
 

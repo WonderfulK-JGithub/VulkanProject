@@ -6,6 +6,7 @@
 
 #include "ECS/Entity.h"
 #include "ECS/Reflection/ComponentReflectionUtil.h"
+#include "Property/CustomPropertyStructs.h"
 
 struct RigidBodyComponent
 {
@@ -19,6 +20,7 @@ struct RigidBodyComponent
     glm::quat currentPhysicsRotation{};
     
     JPH::BodyID bodyID;
+    Wonder::DynamicPhysicsLayerProperty layerProperty;
     
     float mass{};
     bool isKinematic{};
@@ -31,4 +33,5 @@ inline void ECS::OnReflectComponent(RigidBodyComponent& aComponent)
     Wonder::Reflection::ReflectProperty(aComponent.mass, "Mass");
     Wonder::Reflection::ReflectProperty(aComponent.isKinematic, "Is Kinematic");
     Wonder::Reflection::ReflectProperty(aComponent.hasGravity, "Has Gravity");
+    Wonder::Reflection::ReflectProperty(aComponent.layerProperty, "Layer");
 }

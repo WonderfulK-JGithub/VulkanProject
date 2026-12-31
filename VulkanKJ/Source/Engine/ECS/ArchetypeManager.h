@@ -68,6 +68,7 @@ namespace ECS
 		std::vector<Archetype*>& GetArchetypes();
 
 		bool ArchetypeHasComponents(const Archetype* aArchetype, const std::vector<ComponentID>& aComponents);
+		bool ArchetypeHasAnyComponent(const Archetype* aArchetype, const std::vector<ComponentID>& aComponents);
 		
 		unsigned GetLastCreationTime() const { return myLastCreationTime; }
 

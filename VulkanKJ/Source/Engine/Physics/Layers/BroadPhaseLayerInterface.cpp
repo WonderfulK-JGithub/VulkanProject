@@ -2,6 +2,8 @@
 
 #include <array>
 
+#include "PhysicsLayers.h"
+
 namespace Wonder
 {
     BroadPhaseLayerInterface::BroadPhaseLayerInterface()
@@ -17,8 +19,7 @@ namespace Wonder
 
     JPH::BroadPhaseLayer BroadPhaseLayerInterface::GetBroadPhaseLayer(JPH::ObjectLayer inLayer) const
     {
-        return inLayer == Layers::MOVING ? BroadPhaseLayers::MOVING : BroadPhaseLayers::NON_MOVING;
-        //return Goose::EngineLayers::AccessIsMovable()[inLayer] ? BroadPhaseLayers::MOVING : BroadPhaseLayers::NON_MOVING;
+        return PhysicsLayers::IsLayerStatic(inLayer) ? BroadPhaseLayers::NON_MOVING : BroadPhaseLayers::MOVING;
     }
 
 #if defined(JPH_EXTERNAL_PROFILE) || defined(JPH_PROFILE_ENABLED)

@@ -417,6 +417,50 @@ bool Wonder::ImGuiUtil::DisplayMultiCombo(const char* aLabel, const char* aPrevi
 	return edited;
 }
 
+uint8_t Wonder::ImGuiUtil::DisplayLayerEdit(const char* aLabel, PhysicsLayers::PhysicsLayer& aCurrentLayer,PhysicsLayerEditType aEditType)
+{
+	uint8_t info = 0;
+	auto& layerNames = PhysicsLayers::AccessLayerNames();
+	
+	bool hideStaticLayers = aEditType == PhysicsLayerEditType::DynamicOnly;
+	bool hideDynamicLayers = aEditType == PhysicsLayerEditType::StaticOnly;
+	
+	if (ImGui::BeginCombo(aLabel, layerNames[aCurrentLayer].GetString()))
+	{
+		for (PhysicsLayers::PhysicsLayer layer = 0; layer < layerNames.size(); ++layer)
+		{
+			if (hideStaticLayers && PhysicsLayers::IsLayerStatic(layer))
+			{
+				continue;
+			}
+			if (hideDynamicLayers && (PhysicsLayers::IsLayerStatic(layer) == false))
+			{
+				continue;
+			}
+			if (layerNames[layer].IsEmpty())
+			{
+				continue;
+			}
+			
+			const bool isSelected = layer == aCurrentLayer;
+			if (ImGui::Selectable(layerNames[layer].GetString(), isSelected))
+			{
+				aCurrentLayer = layer;
+				info |= InfoFlag_ChangedValue | InfoFlag_EditEnded;
+			}
+
+			if (isSelected)
+			{
+				ImGui::SetItemDefaultFocus();
+			}
+		}
+
+		ImGui::EndCombo();
+	}
+	
+	return info;
+}
+
 // uint8_t Wonder::ImGuiUtil::DisplayLayerEdit(const char* aLabel, uint32_t& aLayerIndex)
 // {
 // 	uint8_t info = 0u;

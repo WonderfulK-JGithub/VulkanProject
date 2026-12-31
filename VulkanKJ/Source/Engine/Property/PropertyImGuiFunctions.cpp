@@ -318,4 +318,30 @@ uint8_t PropertyEdit::DisplayImGuiPropertyEdit(Wonder::MaterialId& aData, const 
 	return info;
 }
 
+uint8_t PropertyEdit::DisplayImGuiPropertyEdit(Wonder::StaticPhysicsLayerProperty& aData, const char* aLabel)
+{
+	uint8_t info = 0;
+
+	ImGui::PushID(aLabel);
+	info |= DisplayCopiableLabel(aLabel,aData);
+
+	info |= DisplayLayerEdit("##LayerEdit",aData.layer,Wonder::PhysicsLayerEditType::StaticOnly);
+
+	ImGui::PopID();
+	return info;
+}
+
+uint8_t PropertyEdit::DisplayImGuiPropertyEdit(Wonder::DynamicPhysicsLayerProperty& aData, const char* aLabel)
+{
+	uint8_t info = 0;
+
+	ImGui::PushID(aLabel);
+	info |= DisplayCopiableLabel(aLabel,aData);
+
+	info |= DisplayLayerEdit("##LayerEdit",aData.layer,Wonder::PhysicsLayerEditType::DynamicOnly);
+
+	ImGui::PopID();
+	return info;
+}
+
 

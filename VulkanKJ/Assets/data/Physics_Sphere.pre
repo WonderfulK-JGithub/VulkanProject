@@ -23,6 +23,7 @@
           "!type": "Rigid Body",
           "Has Gravity": true,
           "Is Kinematic": false,
+          "Layer": 4,
           "Mass": 1.0,
           "allowedOverrides": 0
         },

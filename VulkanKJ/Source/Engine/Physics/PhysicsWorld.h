@@ -18,6 +18,7 @@
 #include "ECS/Components/Physics/BoxColliderComponent.h"
 #include "ECS/Components/Physics/RigidBodyComponent.h"
 
+struct StaticBodyComponent;
 struct RigidBodyComponent;
 struct BoxColliderComponent;
 
@@ -36,7 +37,7 @@ public:
 private:
     JPH::ShapeRefC CreateShapeOfCollider(const SphereColliderComponent& aSphereCollider,const Goose::TransformComponent& aTransform);
     JPH::ShapeRefC CreateShapeOfCollider(const BoxColliderComponent& aSphereCollider,const Goose::TransformComponent& aTransform);
-    JPH::Body* CreateStaticBody(const Goose::TransformComponent& aTransform,const JPH::ShapeRefC& aShape);
+    JPH::Body* CreateStaticBody(const Goose::TransformComponent& aTransform,const StaticBodyComponent& aStaticBody,const JPH::ShapeRefC& aShape);
     JPH::Body* CreateRigidBody(const Goose::TransformComponent& aTransform,const RigidBodyComponent& aRigidBody,const JPH::ShapeRefC& aShape);
     
     Wonder::BroadPhaseLayerInterface broadPhaseLayerInterface;

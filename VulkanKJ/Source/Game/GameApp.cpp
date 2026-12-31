@@ -5,6 +5,7 @@
 #include <Input/KeyboardInput.h>
 #include <Input/MouseInput.h>
 #include <Shaders/Shaders.h>
+#include <StateStack/StateStack.h>
 #include <Util/Logging/Logging.h>
 
 #include "WonderfulGame.h"
@@ -42,6 +43,8 @@ void GameApp::Run()
 		glfwPollEvents();
 		KeyboardInput::UpdateInput();
 		MouseInput::UpdateMouseInput();
+
+		Wonder::StateStack::GetInstance().StackUpdate();
 
 		myVulkanEngine->BeginImgui();
 		myVulkanEngine->BeginRender();

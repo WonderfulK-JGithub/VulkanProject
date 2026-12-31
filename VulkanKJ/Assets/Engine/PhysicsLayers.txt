@@ -1,0 +1,130 @@
+[
+  {
+    "isStatic": true,
+    "name": "Default (Static)"
+  },
+  {
+    "isStatic": false,
+    "name": "Default (Dynamic)"
+  },
+  {
+    "isStatic": true,
+    "name": "Wall"
+  },
+  {
+    "isStatic": true,
+    "name": "Floor"
+  },
+  {
+    "isStatic": false,
+    "name": "Bullets"
+  },
+  {
+    "isStatic": false,
+    "name": ""
+  },
+  {
+    "isStatic": false,
+    "name": ""
+  },
+  {
+    "isStatic": false,
+    "name": ""
+  },
+  {
+    "isStatic": false,
+    "name": ""
+  },
+  {
+    "isStatic": false,
+    "name": ""
+  },
+  {
+    "isStatic": false,
+    "name": ""
+  },
+  {
+    "isStatic": false,
+    "name": ""
+  },
+  {
+    "isStatic": false,
+    "name": ""
+  },
+  {
+    "isStatic": false,
+    "name": ""
+  },
+  {
+    "isStatic": false,
+    "name": ""
+  },
+  {
+    "isStatic": false,
+    "name": ""
+  },
+  {
+    "isStatic": false,
+    "name": ""
+  },
+  {
+    "isStatic": false,
+    "name": ""
+  },
+  {
+    "isStatic": false,
+    "name": ""
+  },
+  {
+    "isStatic": false,
+    "name": ""
+  },
+  {
+    "isStatic": false,
+    "name": ""
+  },
+  {
+    "isStatic": false,
+    "name": ""
+  },
+  {
+    "isStatic": false,
+    "name": ""
+  },
+  {
+    "isStatic": false,
+    "name": ""
+  },
+  {
+    "isStatic": false,
+    "name": ""
+  },
+  {
+    "isStatic": false,
+    "name": ""
+  },
+  {
+    "isStatic": false,
+    "name": ""
+  },
+  {
+    "isStatic": false,
+    "name": ""
+  },
+  {
+    "isStatic": false,
+    "name": ""
+  },
+  {
+    "isStatic": false,
+    "name": ""
+  },
+  {
+    "isStatic": false,
+    "name": ""
+  },
+  {
+    "isStatic": false,
+    "name": ""
+  }
+]
