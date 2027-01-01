@@ -123,6 +123,7 @@ namespace Wonder::ImGuiUtil
 	uint8_t DisplayMaterialReferenceEdit(MaterialId& aId);
 	uint8_t DisplayTextureReferenceEdit(TextureId& aId);
 	uint8_t DisplayPrefabReferenceEdit(PrefabId& aId);
+	uint8_t DisplaySceneReferenceEdit(SceneId& aId);
 	
 	void DrawFieldBox(const char* aFieldText);
 	void DrawFieldBoxColored(const char* aFieldText, ImVec4 aColor);

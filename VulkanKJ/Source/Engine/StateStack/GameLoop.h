@@ -5,7 +5,15 @@ namespace GameLoop
 {
     enum class GameLoopPhase : uint8_t
     {
-        SceneStart, Update, FixedUpdate, LateUpdate, RenderSubmit, Shutdown, Count
+        SceneStart,
+        AwakeCheck,
+        DestroyCheck,
+        Update,
+        FixedUpdate, 
+        LateUpdate, 
+        RenderSubmit, 
+        Shutdown, 
+        Count
     };
     
     typedef void(*GameLoopSystem)();

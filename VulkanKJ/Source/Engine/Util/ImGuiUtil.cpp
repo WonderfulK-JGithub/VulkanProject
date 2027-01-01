@@ -136,9 +136,36 @@ static uint8_t DisplayAssetReferenceEdit(Wonder::IdType& aId, const char* aExten
 	return info;
 }
 
+#define ASSET_REFERENCE_EDIT_IMPLEMENTATION(REGISTRY_FUNCTION,ID_STRUCT)assetExistFunction = [](const IdType aId)\
+{\
+	return REGISTRY_FUNCTION().AssetExists(ID_STRUCT(aId));\
+};\
+assetNameFunction = [](const IdType aId)\
+{\
+	return REGISTRY_FUNCTION().GetNameFromID(ID_STRUCT(aId));\
+};\
+assetPathFunction = [](const IdType aId)\
+{\
+	return REGISTRY_FUNCTION().GetAssetFilePath(ID_STRUCT(aId));\
+};\
+\
+assetIdFunction = [](const char* aName)\
+{\
+	return REGISTRY_FUNCTION().GetIDFromName(aName).id;\
+};\
+\
+allIdsAndNamesFunction = []()\
+{\
+	auto& map = REGISTRY_FUNCTION().GetIdToNameMap();\
+	return std::tuple{reinterpret_cast<const IdType*>(map.dataKeys()), map.data(), map.size()};\
+};\
+
 uint8_t Wonder::ImGuiUtil::DisplayModelReferenceEdit(ModelId& aId)
 {
-	assetExistFunction = [](const IdType aId)
+	// Example of how it looks without macro
+	// vvv
+	
+	assetExistFunction = [](const IdType aId) 
 	{
 		return GetModelRegistry().AssetExists(ModelId(aId));
 	};
@@ -167,89 +194,30 @@ uint8_t Wonder::ImGuiUtil::DisplayModelReferenceEdit(ModelId& aId)
 
 uint8_t Wonder::ImGuiUtil::DisplayMaterialReferenceEdit(MaterialId& aId)
 {
-	assetExistFunction = [](const IdType aId)
-	{
-		return GetMaterialRegistry().AssetExists(MaterialId(aId));
-	};
-	assetNameFunction = [](const IdType aId)
-	{
-		return GetMaterialRegistry().GetNameFromID(MaterialId(aId));
-	};
-	assetPathFunction = [](const IdType aId)
-	{
-		return GetMaterialRegistry().GetAssetFilePath(MaterialId(aId));
-	};
-
-	assetIdFunction = [](const char* aName)
-	{
-		return GetMaterialRegistry().GetIDFromName(aName).id;
-	};
-
-	allIdsAndNamesFunction = []()
-	{
-		auto& map = GetMaterialRegistry().GetIdToNameMap();
-		return std::tuple{reinterpret_cast<const IdType*>(map.dataKeys()), map.data(), map.size()};
-	};
+	ASSET_REFERENCE_EDIT_IMPLEMENTATION(GetMaterialRegistry,MaterialId)
 
 	return DisplayAssetReferenceEdit(aId.id, MATERIAL_FILE_EXTENSION);
 }
 
 uint8_t Wonder::ImGuiUtil::DisplayTextureReferenceEdit(TextureId& aId)
 {
-	assetExistFunction = [](const IdType aId)
-	{
-		return GetTextureRegistry().AssetExists(TextureId(aId));
-	};
-	assetNameFunction = [](const IdType aId)
-	{
-		return GetTextureRegistry().GetNameFromID(TextureId(aId));
-	};
-	assetPathFunction = [](const IdType aId)
-	{
-		return GetTextureRegistry().GetAssetFilePath(TextureId(aId));
-	};
-
-	assetIdFunction = [](const char* aName)
-	{
-		return GetTextureRegistry().GetIDFromName(aName).id;
-	};
-
-	allIdsAndNamesFunction = []()
-	{
-		auto& map = GetTextureRegistry().GetIdToNameMap();
-		return std::tuple{reinterpret_cast<const IdType*>(map.dataKeys()), map.data(), map.size()};
-	};
+	ASSET_REFERENCE_EDIT_IMPLEMENTATION(GetTextureRegistry,TextureId)
 
 	return DisplayAssetReferenceEdit(aId.id, TEXTURE_FILE_EXTENSION);
 }
 
 uint8_t Wonder::ImGuiUtil::DisplayPrefabReferenceEdit(PrefabId& aId)
 {
-	assetExistFunction = [](const IdType aId)
-	{
-		return GetPrefabRegistry().AssetExists(PrefabId(aId));
-	};
-	assetNameFunction = [](const IdType aId)
-	{
-		return GetPrefabRegistry().GetNameFromID(PrefabId(aId));
-	};
-	assetPathFunction = [](const IdType aId)
-	{
-		return GetPrefabRegistry().GetAssetFilePath(PrefabId(aId));
-	};
+	ASSET_REFERENCE_EDIT_IMPLEMENTATION(GetPrefabRegistry,PrefabId)
 
-	assetIdFunction = [](const char* aName)
-	{
-		return GetPrefabRegistry().GetIDFromName(aName).id;
-	};
+	return DisplayAssetReferenceEdit(aId.id, PREFAB_FILE_EXTENSION);
+}
 
-	allIdsAndNamesFunction = []()
-	{
-		auto& map = GetPrefabRegistry().GetIdToNameMap();
-		return std::tuple{reinterpret_cast<const IdType*>(map.dataKeys()), map.data(), map.size()};
-	};
+uint8_t Wonder::ImGuiUtil::DisplaySceneReferenceEdit(SceneId& aId)
+{
+	ASSET_REFERENCE_EDIT_IMPLEMENTATION(GetSceneRegistry,SceneId)
 
-	return DisplayAssetReferenceEdit(aId.id, TEXTURE_FILE_EXTENSION);
+	return DisplayAssetReferenceEdit(aId.id, SCENE_FILE_EXTENSION);
 }
 
 void Wonder::ImGuiUtil::DrawFieldBox(const char* aFieldText)

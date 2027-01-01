@@ -28,11 +28,15 @@ public:
     void Initialize();
     void ShutDown();
     
+    static PhysicsWorld& GetInstance();
+    
     void Simulate(float aDeltaTime);
     void PostSimulate();
     void Interpolate(float aAlpha);
     
     void RegisterNewPhysicsEntities();
+    
+    void DeregisterDestroyedEntities();
     void DeregisterAllPhysicsEntities();
 private:
     JPH::ShapeRefC CreateShapeOfCollider(const SphereColliderComponent& aSphereCollider,const Goose::TransformComponent& aTransform);

@@ -22,10 +22,15 @@ static void TraceImpl(const char *inFMT, ...)
     LOG_INFO(buffer);
 }
 
-
+namespace Wonder
+{
+    static PhysicsWorld* localPhysicsWorld = nullptr;
+}
 
 void PhysicsWorld::Initialize()
 {
+    Wonder::localPhysicsWorld = this;
+    
     JPH::RegisterDefaultAllocator();
     JPH::Trace = TraceImpl;
     
@@ -59,6 +64,11 @@ void PhysicsWorld::ShutDown()
    	
     delete JPH::Factory::sInstance;
     JPH::Factory::sInstance = nullptr;
+}
+
+PhysicsWorld& PhysicsWorld::GetInstance()
+{
+    return *Wonder::localPhysicsWorld;
 }
 
 void PhysicsWorld::Simulate(const float aDeltaTime)
@@ -161,6 +171,31 @@ void PhysicsWorld::RegisterNewPhysicsEntities()
     bodyInterface.AddBodiesFinalize(bodiesToAdd.data(),static_cast<int>(bodiesToAdd.size()),
         addState,JPH::EActivation::Activate);
     bodiesToAdd.clear();
+}
+
+void PhysicsWorld::DeregisterDestroyedEntities()
+{
+    ECS::ViewWithAny<ECS::Destroyed> destroyFilter;
+    {
+        ECS::View<RigidBodyComponent> view{destroyFilter};
+        view.ForEach([this](RigidBodyComponent& aRigidBody)
+        { 
+             bodiesToRemove.push_back({aRigidBody.bodyID});
+        });
+    }
+    {
+        ECS::View<StaticBodyComponent> view{destroyFilter};
+        view.ForEach([this](StaticBodyComponent& aStaticBody)
+        { 
+            bodiesToRemove.push_back({aStaticBody.bodyID});
+        });
+    }
+    JPH::BodyInterface& bodyInterface = physicsSystem.GetBodyInterface();
+    bodyInterface.RemoveBodies(bodiesToRemove.data(),static_cast<int>(bodiesToRemove.size()));
+    bodyInterface.DestroyBodies(bodiesToRemove.data(),static_cast<int>(bodiesToRemove.size()));
+    
+    bodiesToRemove.clear();
+    bodyIdToEntity.clear();
 }
 
 void PhysicsWorld::DeregisterAllPhysicsEntities()

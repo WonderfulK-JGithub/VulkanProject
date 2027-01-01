@@ -4,6 +4,8 @@
 #include <Physics/PhysicsWorld.h>
 #include <Rendering/SceneRenderer.h>
 
+#include "SceneManager/SceneManager.h"
+
 class PhysicsWorld;
 
 namespace Wonder
@@ -20,7 +22,6 @@ namespace Wonder
         
         void GameFlushFutures();
     private:
-        void AwakeCheck();
         
         void Render();
         
@@ -28,6 +29,8 @@ namespace Wonder
         
         SceneRenderer::SceneObjectInfo mySceneObjectInfo;
         SceneRenderer::SceneImageInfo mySceneImageInfo;
+        
+        SceneManager mySceneManager;
         
         CameraController myCameraController;
         ECS::ECSInstance myECS;

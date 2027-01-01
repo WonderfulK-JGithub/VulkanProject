@@ -88,6 +88,11 @@ namespace ECS
 		static void FlushFutureRemove();
 		static void FlushFuturesAdd();
 		
+		static void FlushFutureComponents();
+		static void FlushFutureRemovedComponents();
+		static void FlushFutureRemovedEntities();
+		static void FlushFutureCreatedEntities();
+		
 		static void CreateFutureArray(ComponentID aID, size_t aSize);
 		static void ParentUpdate(const EntityID aParentEntity);
 	private:
@@ -97,12 +102,6 @@ namespace ECS
 		static std::unordered_map<ComponentID, Goose::VectorSet<ECS::EntityID>> ourFutureRemovedComponents;
 
 		static void MoveComponentData(EntityID aEntityID, Archetype* oldArchetype, Archetype* newArchetype, const std::set<ComponentID>& aComponentIDsToMove);
-		
-		
-		static void FlushFutureComponents();
-		static void FlushFutureRemovedComponents();
-		static void FlushFutureRemovedEntities();
-		static void FlushFutureCreatedEntities();
 	};
 
 	Entity CreateEntity(bool aIsStatic = false,Wonder::PrefabObjectId aPrefabObjectId = Wonder::NULL_PREFAB_OBJECT,

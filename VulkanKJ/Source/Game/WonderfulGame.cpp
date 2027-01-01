@@ -53,18 +53,13 @@ void Wonder::WonderfulGame::Init(const std::vector<const char*>& aArgs)
     StateStack::GetInstance().PushState(StateID::Gameplay);
     StateStack::GetInstance().StackUpdate();
     
-    ECS::LoadSceneToECS(GetSceneRegistry().AccessAssetFromID(sceneToLoad));
-    ECS::Entity::FlushFutures();
-    AwakeCheck();
-    
-    StateStack::GetInstance().PhaseUpdate(GameLoop::GameLoopPhase::SceneStart);
-    
-    myPhysicsWorld->RegisterNewPhysicsEntities();
+    mySceneManager.LoadScene(sceneToLoad);
 }
 
 void Wonder::WonderfulGame::Update()
 {
-    AwakeCheck();
+    mySceneManager.AddDebugTab();
+    mySceneManager.AwakeCheck();
     
     auto& engine = Engine::GetInstance();
     
@@ -115,16 +110,9 @@ void Wonder::WonderfulGame::GameFlushFutures()
 {
     ECS::Entity::FlushFuturesAdd();
     
-    //Destroy check
+    mySceneManager.DestroyCheck();
     
     ECS::Entity::FlushFutureRemove();
-}
-
-void Wonder::WonderfulGame::AwakeCheck()
-{
-    myPhysicsWorld->RegisterNewPhysicsEntities();
-    
-    RemoveAllComponents<ECS::Awoken>();
 }
 
 void Wonder::WonderfulGame::Render()
