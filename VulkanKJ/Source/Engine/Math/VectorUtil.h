@@ -15,4 +15,12 @@ namespace Wonder
     {
         return a + (b - a) * t;
     }
+    
+    void SetXZ(glm::vec3& aTarget,const glm::vec3& aValue);
+
+    inline void SetXZ(glm::vec3& aTarget, const glm::vec3& aValue)
+    {
+        aTarget.x = aValue.x;
+        aTarget.z = aValue.z;
+    }
 }

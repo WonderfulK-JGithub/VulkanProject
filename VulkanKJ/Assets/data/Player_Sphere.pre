@@ -1,0 +1,63 @@
+{
+  "id": 104,
+  "myHeadObject": 105,
+  "name": "Player_Sphere",
+  "objectDataList": [
+    {
+      "basePrefabId": 104,
+      "components": [
+        {
+          "!type": "Model",
+          "Custom Data": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Is Visible": false,
+          "Material": 2,
+          "Model": 219902325555203,
+          "allowedOverrides": 0
+        },
+        {
+          "!type": "Character Body",
+          "Layer": 1,
+          "allowedOverrides": 0
+        },
+        {
+          "!type": "Sphere Collider",
+          "Offset": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Radius": 1.0,
+          "allowedOverrides": 0
+        },
+        {
+          "!type": "Player",
+          "Move Speed": 1.0,
+          "allowedOverrides": 0
+        }
+      ],
+      "name": "Player_Sphere",
+      "objectId": 105,
+      "parentId": 0,
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "translation": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  ]
+}

@@ -2,6 +2,7 @@
 
 #include "ComponentData.h"
 #include "ComponentType.h"
+#include "ECS/Components/Physics/CharacterBodyComponent.h"
 #include "ECS/Components/Physics/RigidBodyComponent.h"
 #include "ECS/Components/Physics/StaticBodyComponent.h"
 
@@ -12,7 +13,12 @@ namespace Wonder
 
 void Wonder::DefineComponentTypeConstraints()
 {
-    localInvalidCombinations.push_back({GetComponentType<StaticBodyComponent>(),GetComponentType<RigidBodyComponent>()});
+    localInvalidCombinations.push_back(
+    {
+        GetComponentType<StaticBodyComponent>(),
+        GetComponentType<RigidBodyComponent>(),
+        GetComponentType<CharacterBodyComponent>()
+    });
 }
 
 bool Wonder::IsAddingComponentAllowed(const std::vector<ComponentData>& aCurrentComponents, const ComponentTypeBase* aTypeToAdd)

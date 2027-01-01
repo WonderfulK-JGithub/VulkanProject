@@ -11,6 +11,7 @@
 #include <Util/DebugUtilities.h>
 
 #include "Systems/SubmitSystems.h"
+#include "Systems/Gameplay/PlayerSystem.h"
 
 void Wonder::WonderfulGame::Init(const std::vector<const char*>& aArgs)
 {
@@ -91,6 +92,8 @@ void Wonder::WonderfulGame::Update()
 
 void Wonder::WonderfulGame::Destroy()
 {
+    mySceneManager.ClearScene();
+    
     Engine::GetInstance().WaitForIdle();
     
     SceneRenderer::DestroySceneImageInfo(mySceneImageInfo);
@@ -131,4 +134,7 @@ void Wonder::WonderfulGame::DefineGameStates()
     StateData& gameplayState = StateStack::GetInstance().AccessStateData(StateID::Gameplay);
     
     gameplayState.AddFunction(GameLoop::GameLoopPhase::RenderSubmit,SubmitECSModels);
+    
+    gameplayState.AddFunction(GameLoop::GameLoopPhase::Update,PlayerSystem::Update);
+    gameplayState.AddFunction(GameLoop::GameLoopPhase::FixedUpdate,PlayerSystem::FixedUpdate);
 }

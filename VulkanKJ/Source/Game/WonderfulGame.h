@@ -11,6 +11,7 @@ class PhysicsWorld;
 namespace Wonder
 {
     constexpr float FIXED_UPDATE_TIME_STEP = 1 / 20.f;
+    constexpr float FIXED_DELTA_TIME = FIXED_UPDATE_TIME_STEP;
     
     class WonderfulGame
     {
