@@ -8,6 +8,7 @@
 #include <ID/IdFunctions.h>
 #include <Input/KeyboardInput.h>
 #include <nlohmann/json.hpp>
+#include <Physics/PhysicsCommon.h>
 #include <Shaders/Shaders.h>
 #include <Util/FileManagement/FileDialog.h>
 #include <Util/Logging/Logging.h>

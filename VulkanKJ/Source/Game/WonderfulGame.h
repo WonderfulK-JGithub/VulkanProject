@@ -38,5 +38,6 @@ namespace Wonder
         
         std::unique_ptr<PhysicsWorld> myPhysicsWorld;
         float myFixedUpdateAccumulator{};
+        bool myUseFlyingCamera{};
     };
 }

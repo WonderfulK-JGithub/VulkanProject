@@ -276,6 +276,11 @@ namespace ECS
         return ECS::globalCurrentECS->entityRecords.contains(aID);
     }
 
+    bool EntityExists(const Entity aEntity)
+    {
+        return EntityExists(aEntity.GetID());
+    }
+
     Entity GetEntityFromReference(const EntityReference aEntityReference)
     {
         auto it = globalCurrentECS->referenceToIdMap.find(aEntityReference);

@@ -30,6 +30,9 @@ includedirs {
 		dirs.external .. "recastnavigation/DetourTileCache/include",
 		dirs.external .. "recastnavigation/Recast/include",
 	}
+	defines {
+			"GLM_FORCE_LEFT_HANDED",
+	}
 
 	links {
 		"Engine",

@@ -30,6 +30,10 @@ includedirs {
 		dirs.external .. "recastnavigation/Recast/include",
 	}
 
+	defines {
+			"GLM_FORCE_LEFT_HANDED",
+	}
+
 	links {
 		"Engine",
 		"glfw3.lib",

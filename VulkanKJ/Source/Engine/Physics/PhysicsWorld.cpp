@@ -48,7 +48,7 @@ void PhysicsWorld::Initialize()
     JPH::PhysicsSettings settings{};
     myPhysicsSystem.Init(cMaxBodies, cNumBodyMutexes, cMaxBodyPairs, cMaxContactConstraints, myBroadPhaseLayerInterface, 
         myObjectVsBroadPhaseLayerFilter, myObjectLayerPairFilter);
-    //localPhysicsSystem.SetContactListener(&myCollisionEventHandler);
+    myPhysicsSystem.SetContactListener(&myCollisionEventHandler);
     myPhysicsSystem.SetPhysicsSettings(settings);
     myPhysicsSystem.SetGravity(Wonder::GlmToJolt(GRAVITY_FORCE));
         	
@@ -145,6 +145,9 @@ void PhysicsWorld::PostSimulate()
             aCharacterBody.currentPhysicsRotation = rotation;
         });
     }
+    
+    myCollisionEventHandler.FlushEvents();
+    myCharacterCollisionEventHandler.FlushEvents();
 }
 
 void PhysicsWorld::Interpolate(const float aAlpha)
@@ -192,6 +195,8 @@ void PhysicsWorld::RegisterNewPhysicsEntities()
             JPH::ShapeRefC shape = CreateShapeOfCollider(aCollider,aTransform);
             JPH::Body* body = CreateStaticBody(aTransform,aStaticBody,shape);
             aStaticBody.bodyID = body->GetID();
+            
+            body->SetUserData(Wonder::BodyUserData{aStaticBody.contactCallbackFlags});
         
             myBodyIdToEntity.insert({body->GetID(),aEntity});
             myBodiesToAdd.push_back(body->GetID());
@@ -208,27 +213,32 @@ void PhysicsWorld::RegisterNewPhysicsEntities()
             aRigidBody.bodyID = body->GetID();
             aRigidBody.currentPhysicsPosition = aTransform.position;
             aRigidBody.currentPhysicsRotation = aTransform.rotation;
+            
+            body->SetUserData(Wonder::BodyUserData{aRigidBody.contactCallbackFlags});
         
             myBodyIdToEntity.insert({body->GetID(),aEntity});
             myBodiesToAdd.push_back(body->GetID());
         });
     }
     
+    JPH::BodyInterface& bodyInterface = myPhysicsSystem.GetBodyInterface();
+    
     {
         ECS::View<Goose::TransformComponent, CharacterBodyComponent, SphereColliderComponent> view{awakeFilter};
-        view.ForEach([this](ECS::Entity aEntity, const Goose::TransformComponent& aTransform, 
+        view.ForEach([&](ECS::Entity aEntity, const Goose::TransformComponent& aTransform, 
             CharacterBodyComponent& aCharacterBody, const SphereColliderComponent& aCollider)
         { 
             JPH::ShapeRefC shape = CreateShapeOfCollider(aCollider,aTransform);
             CreateAndAssignCharacterController(aTransform,aCharacterBody,shape);
             aCharacterBody.currentPhysicsPosition = aTransform.position;
             aCharacterBody.currentPhysicsRotation = aTransform.rotation;
+            bodyInterface.SetUserData(aCharacterBody.bodyID,Wonder::BodyUserData{aCharacterBody.contactCallbackFlags});
         
             myBodyIdToEntity.insert({aCharacterBody.bodyID,aEntity});
         });
     }
     
-    JPH::BodyInterface& bodyInterface = myPhysicsSystem.GetBodyInterface();
+    
     const auto addState = bodyInterface.AddBodiesPrepare(myBodiesToAdd.data(),static_cast<int>(myBodiesToAdd.size()));
     bodyInterface.AddBodiesFinalize(myBodiesToAdd.data(),static_cast<int>(myBodiesToAdd.size()),
         addState,JPH::EActivation::Activate);
@@ -242,7 +252,7 @@ void PhysicsWorld::DeregisterDestroyedEntities()
         ECS::View<RigidBodyComponent> view{destroyFilter};
         view.ForEach([this](RigidBodyComponent& aRigidBody)
         { 
-             myBodiesToRemove.push_back({aRigidBody.bodyID});
+            myBodiesToRemove.push_back({aRigidBody.bodyID});
         });
     }
     {
@@ -267,7 +277,44 @@ void PhysicsWorld::DeregisterDestroyedEntities()
     bodyInterface.DestroyBodies(myBodiesToRemove.data(),static_cast<int>(myBodiesToRemove.size()));
     
     myBodiesToRemove.clear();
-    myBodyIdToEntity.clear();
+}
+
+CallbackFunctionsMap& PhysicsWorld::AccessCallbackFunctions()
+{
+    return myCallbackFunctions;
+}
+
+void PhysicsWorld::AddCallbackFunction(ECS::EntityID aEntityID, Wonder::CollisionCallbackFn aCallback)
+{
+    auto it = myCallbackFunctions.insert({aEntityID,std::vector{aCallback}});
+    
+    if (it.second == false)
+    {
+        it.first->second.push_back(aCallback);
+    }
+}
+
+void PhysicsWorld::RemoveCallbackFunction(ECS::EntityID aEntityID, Wonder::CollisionCallbackFn aCallback)
+{
+    auto it = myCallbackFunctions.find(aEntityID);
+    
+    if (it != myCallbackFunctions.end())
+    {
+        auto& callbacks = it->second;
+
+        for (uint32_t i = 0; i < callbacks.size(); ++i)
+        {
+            if (callbacks[i] == aCallback)
+            {
+                callbacks.erase(callbacks.begin() + i);
+            }
+        }
+    }
+}
+
+ECS::EntityID PhysicsWorld::GetEntityIDFromBodyID(const JPH::BodyID aBodyID) const
+{
+    return myBodyIdToEntity.at(aBodyID).GetID();
 }
 
 JPH::ShapeRefC PhysicsWorld::CreateShapeOfCollider(const SphereColliderComponent& aSphereCollider,const Goose::TransformComponent&)
@@ -366,6 +413,7 @@ void PhysicsWorld::CreateAndAssignCharacterController(const Goose::TransformComp
         Wonder::GlmToJolt(aTransform.rotation),0,&myPhysicsSystem);
     
     aCharacterBody.character->SetCharacterVsCharacterCollision(&myCharacterCollisionSimple);
+    aCharacterBody.character->SetListener(&myCharacterCollisionEventHandler);
     
     
     aCharacterBody.bodyID = aCharacterBody.character->GetInnerBodyID();

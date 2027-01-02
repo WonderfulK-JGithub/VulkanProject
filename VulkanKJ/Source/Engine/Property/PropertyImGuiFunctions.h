@@ -42,6 +42,40 @@ namespace PropertyEdit
 	};
 
 	inline PropertyEditInfo globalPropertyEditInfo;
+	
+	template<typename T>
+	uint8_t DisplayCopiableLabel(const char* aLabel, T& aData)
+	{
+		ImGui::Indent(8.0f);
+		Wonder::ImGuiUtil::PropertyTable::PresentLabel(aLabel);
+	
+		using namespace Wonder::Clipboard;
+	
+		uint8_t info = 0;
+	
+		if (ImGui::BeginPopupContextItem("abc"))
+		{
+			if (ImGui::Button("Copy"))
+			{
+				Wonder::Clipboard::Store(std::make_shared<VariableCopyItem<T>>(aData));
+			}
+			ImGui::BeginDisabled(Wonder::Clipboard::HasItem<VariableCopyItem<T>>() == false);
+			if (ImGui::Button("Paste"))
+			{
+				aData = *reinterpret_cast<const T*>(GetItem()->GetData());
+				info = Wonder::InfoFlag_ChangedValue | Wonder::InfoFlag_EditEnded;
+			}
+			ImGui::EndDisabled();
+		
+			ImGui::EndPopup();
+		}
+	
+		ImGui::Unindent(8.0f);
+		Wonder::ImGuiUtil::PropertyTable::SwitchToValue();
+	
+		return info;
+	}
+	
 
 	void SetNextPropertyWidth(float aWidth);
 	uint8_t DisplayImGuiPropertyEdit(bool& aData, const char* aLabel);
@@ -61,6 +95,8 @@ namespace PropertyEdit
 
 	uint8_t DisplayImGuiPropertyEdit(Wonder::StaticPhysicsLayerProperty& aData, const char* aLabel);
 	uint8_t DisplayImGuiPropertyEdit(Wonder::DynamicPhysicsLayerProperty& aData, const char* aLabel);
+	
+	
 	
 	template<typename T>
 	static uint8_t DisplayImGuiPropertyEdit(std::vector<T>& aData, const char* aLabel);
@@ -203,40 +239,26 @@ namespace PropertyEdit
 		return info;
 	}
 
-	template<typename T>
-	concept is_enum = std::is_enum_v<T>;
-	
-	template<is_enum T>
-	static uint8_t DisplayImGuiPropertyEdit(T& aData, const char* aLabel)
+	template<typename E>
+	uint8_t DisplayImGuiPropertyEdit(Flags<E>& aData ,const char* aLabel)
 	{
 		uint8_t info = 0;
 
 		ImGui::PushID(aLabel);
-		ImGui::Indent(8.0f);
-		Wonder::ImGuiUtil::PropertyTable::PresentLabel(aLabel);
-		ImGui::Unindent(8.0f);
-		Wonder::ImGuiUtil::PropertyTable::SwitchToValue();
-		
-		std::array<std::string_view, magic_enum::enum_count<T>()> enumNames = magic_enum::enum_names<T>();
-
-		const std::string_view enumName = enumNames[static_cast<size_t>(aData)];
-		if (ImGui::BeginCombo("##", enumName.data()))
-		{
-			for (size_t i = 0; i < enumNames.size(); ++i)
-			{
-				if (ImGui::Selectable(enumNames[i].data()))
-				{
-					aData = static_cast<T>(i);
-					info = Wonder::InfoFlag_ChangedValue | Wonder::InfoFlag_EditEnded;
-				}
-			}
-			
-			ImGui::EndCombo();
-		}
+		info |= DisplayCopiableLabel(aLabel,aData);
+		info |= Wonder::ImGuiUtil::DisplayEnumFlagsDropdown("##enumFlags",aData);
 
 		ImGui::PopID();
+
 		return info;
 	}
+	
+	// template<typename T>
+	// concept is_enum = std::is_enum_v<T>;
+	//
+	// template<is_enum T>
+	// static uint8_t DisplayImGuiPropertyEdit(T& aData, const char* aLabel)
+	
 	
 }
 

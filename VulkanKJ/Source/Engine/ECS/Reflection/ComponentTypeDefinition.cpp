@@ -1,4 +1,5 @@
 #include "ComponentType.h"
+#include "ECS/Components/Gameplay/CameraComponent.h"
 #include "ECS/Components/Gameplay/PlayerComponent.h"
 #include "ECS/Components/Physics/BoxColliderComponent.h"
 #include "ECS/Components/Physics/CharacterBodyComponent.h"
@@ -22,6 +23,7 @@ namespace Wonder
 	DECLARE_COMPONENT_TYPE(CharacterBodyComponent)
 	
 	DECLARE_COMPONENT_TYPE(PlayerComponent)
+	DECLARE_COMPONENT_TYPE(CameraComponent)
 }
 
 //Definition
@@ -43,4 +45,5 @@ namespace Wonder
 	IMPLEMENT_COMPONENT_TYPE(CharacterBodyComponent, "Character Body", nullptr)
 	
 	IMPLEMENT_COMPONENT_TYPE(PlayerComponent, "Player", nullptr)
+	IMPLEMENT_COMPONENT_TYPE(CameraComponent, "Camera", nullptr)
 }

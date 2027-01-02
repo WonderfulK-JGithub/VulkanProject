@@ -1087,14 +1087,11 @@ void Wonder::PrefabDocument::RecreatePrefab() const
 void Wonder::PrefabDocument::PrepareRenderInfo()
 {
 	myCameraController.SetSceneCameraInfo(mySceneObjectInfo);
+	
+	SceneRenderer::ClearObjectInfoContainers(mySceneObjectInfo);
+	
 	mySceneObjectInfo.linePoints = myLineGrid.GetLinePoints();
-	mySceneObjectInfo.linePoints.clear();
 	
-	mySceneObjectInfo.instances.ClearInstances();
-	mySceneObjectInfo.pointLights.clear();
-	
-	DebugUtilities::AddSphereLines(mySceneObjectInfo.linePoints,{},3.f);
-
 	AddECSObjectInfo(mySceneObjectInfo,myObjectSelection,false);
 }
 

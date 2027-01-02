@@ -12,6 +12,11 @@ void RenderSubmit::SetObjectInfo(SceneRenderer::SceneObjectInfo& aSceneObjectInf
     localSceneObjectInfo = &aSceneObjectInfo;
 }
 
+void RenderSubmit::SetCamera(const Vulkan::CameraData& aCameraData)
+{
+    localSceneObjectInfo->cameraData = aCameraData;
+}
+
 void RenderSubmit::SubmitMesh(const Wonder::MaterialId aMaterialId, const uint16_t aMeshIndex, const Vulkan::ModelInstance& aInstance, const ECS::EntityID aEntityID)
 {
     localSceneObjectInfo->instances.AddInstance(aMaterialId,aMeshIndex,aInstance,aEntityID);

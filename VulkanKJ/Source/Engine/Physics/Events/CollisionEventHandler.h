@@ -4,6 +4,8 @@
 #include <Jolt/Jolt.h>
 #include <Jolt/Physics/Collision/ContactListener.h>
 
+#include "Physics/PhysicsCommon.h"
+
 namespace Wonder
 {
 	class CollisionEventHandler : public JPH::ContactListener
@@ -23,6 +25,6 @@ namespace Wonder
 	private:
 		std::mutex myMutex;
 		
-		std::vector<std::function<void()>> myEvents;
+		std::vector<std::pair<CollisionCallbackFn,CollisionCallbackContext>> myEvents;
 	};
 }

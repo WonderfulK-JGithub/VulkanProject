@@ -9,6 +9,8 @@ struct PlayerComponent
     float gravityScale{0.5f};
     
     glm::vec3 moveDir{};
+    
+    std::vector<ECS::EntityID> groundContactEntities{};
 };
 
 template<>

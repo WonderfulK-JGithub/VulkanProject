@@ -8,6 +8,7 @@
 
 #include "CustomPropertyStructs.h"
 #include "Id/IdTypes.h"
+#include "Util/Flags.h"
 #include "Util/StringRegistry.h"
 
 // I don't use static variables to temporary store property names here
@@ -70,6 +71,12 @@ void SaveProperty(const std::array<T, N>& aValue, nlohmann::json& aJsonData, con
 	}
 	elementsJson["!size"] = static_cast<int>(aValue.size());
 	aJsonData[aValueName] = elementsJson;
+}
+
+template<typename E>
+void SaveProperty(const Flags<E>& aValue ,nlohmann::json& aJsonData, const char* aValueName)
+{
+	aJsonData[aValueName] = aValue.GetMask();
 }
 
 #define DECLARE_SAVE_WRAPPED_PROPERTY(TYPE,VAR_NAME) inline void SaveProperty(const TYPE& aValue, nlohmann::json& aJsonData, const char* aValueName)\
@@ -137,6 +144,14 @@ void LoadProperty(std::array<T, N>& aValue, const nlohmann::json& aJsonData, con
 		elementName.append(std::to_string(i));
 		LoadProperty(aValue[i], elementsJson, elementName.c_str());
 	}
+}
+
+template<typename E>
+void LoadProperty(Flags<E>& aValue ,const nlohmann::json& aJsonData, const char* aValueName)
+{
+	LOAD_SAFE_GUARD(aJsonData, aValueName);
+	typename Flags<E>::MaskType mask = aJsonData[aValueName];
+	aValue = Flags<E>(mask);
 }
 
 #define DECLARE_LOAD_WRAPPED_PROPERTY(TYPE,VAR_NAME) inline void LoadProperty(TYPE& aValue, const nlohmann::json& aJsonData, const char* aValueName)\

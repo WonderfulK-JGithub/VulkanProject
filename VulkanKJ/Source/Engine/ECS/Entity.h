@@ -116,6 +116,7 @@ namespace ECS
 	Entity GetEntityFromID(EntityID aID);
 	size_t GetEntityCount();
 	bool EntityExists(EntityID aID);
+	bool EntityExists(Entity aEntity);
 	
 	Entity GetEntityFromReference(EntityReference aEntityReference);
 	

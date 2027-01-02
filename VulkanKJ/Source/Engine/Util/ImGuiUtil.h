@@ -182,9 +182,43 @@ namespace Wonder::ImGuiUtil
 	uint8_t DisplayEnumDropdown(const char* label, const std::vector<const char*>& enumList, int* v);
 	
 	template<typename E>
-	void DisplayEnumFlagsDropdown(const char* label, const char* preview, Flags<E>& aFlags,const ImGuiComboFlags aImGuiFlags = 0)
+	uint8_t DisplayEnumFlagsDropdown(const char* label, Flags<E>& aFlags,const ImGuiComboFlags aImGuiFlags = 0)
 	{
-		std::array<std::string_view, magic_enum::enum_count<E>()> names = magic_enum::enum_names<E>();
+		constexpr std::array<std::string_view, magic_enum::enum_count<E>()> names = magic_enum::enum_names<E>();
+		
+		uint8_t info = 0;
+		
+		const char* preview = nullptr;
+		
+		 
+		if (aFlags.Empty())
+		{
+			preview = "None";
+		}
+		else
+		{
+			uint32_t flagCount = 0;
+			for (uint32_t i = 0; i < names.size(); ++i)
+			{
+				if (aFlags & BIT(i))
+				{
+					preview = names[i].data();
+					flagCount++;
+				}
+			}
+			
+			if (flagCount > 1)
+			{
+				if (flagCount == names.size())
+				{
+					preview = "All";
+				}
+				else
+				{
+					preview = "Mixed";
+				}
+			}
+		}
 		
 		if (ImGui::BeginCombo(label, preview, aImGuiFlags))
 		{
@@ -195,17 +229,21 @@ namespace Wonder::ImGuiUtil
 
 				if (ImGui::Checkbox(name.data(), &isSelected))  
 				{
-					aFlags = isSelected ? aFlags | value : aFlags & ~value;
+					aFlags = isSelected ? aFlags | value : aFlags & ~Flags(value);
+					info |= InfoFlag_ChangedValue | InfoFlag_EditEnded;
 				}
 			}
 			ImGui::EndCombo();
 		}
+		
+		return info;
 	}
 
 	[[maybe_unused]] bool CustomSelectable(const char* label, bool selected, ImU32 bg_color, ImGuiSelectableFlags flags, const ImVec2& size_arg);
 
 	//template<std::size_t N>
 	//uint8_t DisplayEnumDropdown(const char* label, std::array<const char*, N> enumList, int* v);
+	
 
 	bool IsMouseOverCircle(const ImVec2& aCenter, float aRadius);
 

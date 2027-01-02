@@ -23,4 +23,12 @@ namespace Wonder
         aTarget.x = aValue.x;
         aTarget.z = aValue.z;
     }
+    
+    glm::vec3 GetPlaneProjection(const glm::vec3& aVector,const glm::vec3& aPlane);
+
+    inline glm::vec3 GetPlaneProjection(const glm::vec3& aVector, const glm::vec3& aPlane)
+    {
+        const float dot = glm::dot(aVector,aPlane);
+        return aVector - aPlane * dot;
+    }
 }

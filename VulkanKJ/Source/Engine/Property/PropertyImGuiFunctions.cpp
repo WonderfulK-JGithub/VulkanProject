@@ -17,39 +17,6 @@ namespace
 	float nextPropertyWidth = NULL_PROPERTY_WIDTH;
 }
 
-template<typename T>
-uint8_t DisplayCopiableLabel(const char* aLabel, T& aData)
-{
-	ImGui::Indent(8.0f);
-	PropertyTable::PresentLabel(aLabel);
-	
-	using namespace Wonder::Clipboard;
-	
-	uint8_t info = 0;
-	
-	if (ImGui::BeginPopupContextItem("abc"))
-	{
-		if (ImGui::Button("Copy"))
-		{
-			Wonder::Clipboard::Store(std::make_shared<VariableCopyItem<T>>(aData));
-		}
-		ImGui::BeginDisabled(Wonder::Clipboard::HasItem<VariableCopyItem<T>>() == false);
-		if (ImGui::Button("Paste"))
-		{
-			aData = *reinterpret_cast<const T*>(GetItem()->GetData());
-			info = Wonder::InfoFlag_ChangedValue | Wonder::InfoFlag_EditEnded;
-		}
-		ImGui::EndDisabled();
-		
-		ImGui::EndPopup();
-	}
-	
-	ImGui::Unindent(8.0f);
-	PropertyTable::SwitchToValue();
-	
-	return info;
-}
-
 void PropertyEdit::SetNextPropertyWidth(const float aWidth)
 {
 	nextPropertyWidth = aWidth;

@@ -5,12 +5,14 @@
 #include <ECS/ECSUtil.h>
 #include <ECS/Entity.h>
 #include <ECS/Components/TagComponents.h>
+#include <Input/KeyboardInput.h>
 #include <Rendering/RenderSubmit.h>
 #include <StateStack/StateData.h>
 #include <StateStack/StateStack.h>
 #include <Util/DebugUtilities.h>
 
 #include "Systems/SubmitSystems.h"
+#include "Systems/Gameplay/CameraSystem.h"
 #include "Systems/Gameplay/PlayerSystem.h"
 
 void Wonder::WonderfulGame::Init(const std::vector<const char*>& aArgs)
@@ -85,9 +87,9 @@ void Wonder::WonderfulGame::Update()
     
     StateStack::GetInstance().PhaseUpdate(GameLoop::GameLoopPhase::LateUpdate);
     
-    GameFlushFutures();
-    
     Render();
+    
+    GameFlushFutures();
 }
 
 void Wonder::WonderfulGame::Destroy()
@@ -126,6 +128,15 @@ void Wonder::WonderfulGame::Render()
     RenderSubmit::SetObjectInfo(mySceneObjectInfo);
     StateStack::GetInstance().PhaseUpdate(GameLoop::GameLoopPhase::RenderSubmit);
     
+    if (myUseFlyingCamera)
+    {
+        myCameraController.SetSceneCameraInfo(mySceneObjectInfo);
+    }
+    if (KeyboardInput::IsKeyPressed(KeyboardInput::Keycode::P))
+    {
+        myUseFlyingCamera = !myUseFlyingCamera;
+    }
+    
     SceneRenderer::Render(engine.GetCurrentCommandBuffer(),mySceneImageInfo,mySceneObjectInfo);
 }
 
@@ -133,8 +144,16 @@ void Wonder::WonderfulGame::DefineGameStates()
 {
     StateData& gameplayState = StateStack::GetInstance().AccessStateData(StateID::Gameplay);
     
-    gameplayState.AddFunction(GameLoop::GameLoopPhase::RenderSubmit,SubmitECSModels);
+    gameplayState.AddFunction(GameLoop::GameLoopPhase::AwakeCheck,PlayerSystem::Awake);
     
     gameplayState.AddFunction(GameLoop::GameLoopPhase::Update,PlayerSystem::Update);
+    
     gameplayState.AddFunction(GameLoop::GameLoopPhase::FixedUpdate,PlayerSystem::FixedUpdate);
+    
+    gameplayState.AddFunction(GameLoop::GameLoopPhase::LateUpdate,CameraSystem::LateUpdate);
+    
+    gameplayState.AddFunction(GameLoop::GameLoopPhase::DestroyCheck,PlayerSystem::Destroy);
+    
+    gameplayState.AddFunction(GameLoop::GameLoopPhase::RenderSubmit,SubmitECSModels);
+    gameplayState.AddFunction(GameLoop::GameLoopPhase::RenderSubmit,CameraSystem::SubmitCamera);
 }

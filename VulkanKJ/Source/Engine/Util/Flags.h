@@ -40,10 +40,12 @@ public:
 
     constexpr operator MaskType() const { return myMask; }
     constexpr operator bool() const { return myMask; }
+    constexpr MaskType GetMask() const { return myMask; }
 
     explicit constexpr operator T() const { return static_cast<T>(myMask); }
 
     static constexpr Flags All();
+    constexpr bool Empty();
 private:
     MaskType myMask{};
 };
@@ -163,6 +165,12 @@ template<typename T> requires std::is_enum_v<T>
 constexpr Flags<T> Flags<T>::All()
 {
     return Flags<T>(static_cast<MaskType>(-1));
+}
+
+template<typename T> requires std::is_enum_v<T>
+constexpr bool Flags<T>::Empty()
+{
+    return myMask == 0;
 }
 #pragma endregion
 

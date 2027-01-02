@@ -8,8 +8,12 @@ namespace Wonder
 {
     enum class ContactStage : uint8_t
     {
-        Start, Persist, End
+        Start = BIT(0), 
+        Persist = BIT(1), 
+        End = BIT(2)
     };
+    
+    using ContactFlags = Flags<ContactStage>;
 
     enum DirtyPhysicsTypes : uint8_t
     {
@@ -29,6 +33,21 @@ namespace Wonder
     };
     
     typedef void(*CollisionCallbackFn)(const CollisionCallbackContext& aCallback);
+    
+    struct alignas(sizeof(uint64_t)) BodyUserData
+    {
+        BodyUserData() = default;
+        BodyUserData(ContactFlags aFlags) : contactFlags(aFlags){}
+        
+        operator uint64_t();
+        
+        ContactFlags contactFlags{};
+    };
+
+    inline BodyUserData::operator uint64_t()
+    {
+        return *reinterpret_cast<uint64_t*>(this);
+    }
 
     inline JPH::Vec3 GlmToJolt(const glm::vec3& aVec)
     {

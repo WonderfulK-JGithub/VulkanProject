@@ -21,6 +21,7 @@
         },
         {
           "!type": "Character Body",
+          "Callback Flags": 5,
           "Layer": 1,
           "allowedOverrides": 0
         },
@@ -36,6 +37,7 @@
         },
         {
           "!type": "Player",
+          "Gravity Scale": 0.5,
           "Move Speed": 1.0,
           "allowedOverrides": 0
         }
@@ -43,6 +45,37 @@
       "name": "Player_Sphere",
       "objectId": 105,
       "parentId": 0,
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "translation": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "basePrefabId": 104,
+      "components": [
+        {
+          "!type": "Camera",
+          "FOV": 90.0,
+          "Far Plane": 100.0,
+          "Focus Distance": 2.0,
+          "Near Plane": 0.009999999776482582,
+          "allowedOverrides": 0
+        }
+      ],
+      "name": "Camera",
+      "objectId": 208,
+      "parentId": 105,
       "rotation": [
         0.0,
         0.0,

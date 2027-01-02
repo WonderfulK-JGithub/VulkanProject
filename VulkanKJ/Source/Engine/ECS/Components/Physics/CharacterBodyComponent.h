@@ -8,6 +8,7 @@
 
 #include "ECS/Entity.h"
 #include "ECS/Reflection/ComponentReflectionUtil.h"
+#include "Physics/PhysicsCommon.h"
 #include "Property/CustomPropertyStructs.h"
 
 struct CharacterBodyComponent
@@ -22,6 +23,8 @@ struct CharacterBodyComponent
     
     JPH::BodyID bodyID;
     Wonder::DynamicPhysicsLayerProperty layerProperty;
+    Wonder::ContactFlags contactCallbackFlags{};
+    
     std::shared_ptr<JPH::CharacterVirtual> character;
 };
 
@@ -29,4 +32,5 @@ template<>
 inline void ECS::OnReflectComponent(CharacterBodyComponent& aComponent)
 {
     Wonder::Reflection::ReflectProperty(aComponent.layerProperty, "Layer");
+    Wonder::Reflection::ReflectProperty(aComponent.contactCallbackFlags, "Callback Flags");
 }

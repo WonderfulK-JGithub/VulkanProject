@@ -12,6 +12,7 @@
 #include <Jolt/Physics/Character/CharacterVirtual.h>
 #include <Jolt/Physics/Collision/Shape/BoxShape.h>
 
+#include "PhysicsCommon.h"
 #include "Layers/BroadPhaseLayerInterface.h"
 #include "Layers/ObjectLayerPairFilter.h"
 #include "Layers/ObjectVsBroadPhaseFilter.h"
@@ -19,10 +20,14 @@
 #include "ECS/Components/Physics/BoxColliderComponent.h"
 #include "ECS/Components/Physics/CharacterBodyComponent.h"
 #include "ECS/Components/Physics/RigidBodyComponent.h"
+#include "Events/CharacterCollisionEventHandler.h"
+#include "Events/CollisionEventHandler.h"
 
 struct StaticBodyComponent;
 struct RigidBodyComponent;
 struct BoxColliderComponent;
+
+using CallbackFunctionsMap = std::unordered_map<ECS::EntityID,std::vector<Wonder::CollisionCallbackFn>>;
 
 class PhysicsWorld
 {
@@ -41,6 +46,12 @@ public:
     
     static constexpr glm::vec3 GRAVITY_FORCE = glm::vec3(0.0f, -9.81f, 0.0f);
     
+    CallbackFunctionsMap& AccessCallbackFunctions();
+    void AddCallbackFunction(ECS::EntityID aEntityID,Wonder::CollisionCallbackFn aCallback);
+    void RemoveCallbackFunction(ECS::EntityID aEntityID,Wonder::CollisionCallbackFn aCallback);
+    
+    ECS::EntityID GetEntityIDFromBodyID(JPH::BodyID aBodyID) const;
+    
 private:
     JPH::ShapeRefC CreateShapeOfCollider(const SphereColliderComponent& aSphereCollider,const Goose::TransformComponent& aTransform);
     JPH::ShapeRefC CreateShapeOfCollider(const BoxColliderComponent& aSphereCollider,const Goose::TransformComponent& aTransform);
@@ -49,7 +60,9 @@ private:
     
     void CreateAndAssignCharacterController(const Goose::TransformComponent& aTransform,
         CharacterBodyComponent& aCharacterBody,const JPH::ShapeRefC& aShape);
-    
+
+    Wonder::CollisionEventHandler myCollisionEventHandler;
+    Wonder::CharacterCollisionEventHandler myCharacterCollisionEventHandler;
     Wonder::BroadPhaseLayerInterface myBroadPhaseLayerInterface;
     Wonder::ObjectVsBroadPhaseFilter myObjectVsBroadPhaseLayerFilter;
     Wonder::ObjectLayerPairFilter myObjectLayerPairFilter;
@@ -61,7 +74,10 @@ private:
     std::shared_ptr<JPH::JobSystemThreadPool> myJobSystem;
         
     std::unordered_map<JPH::BodyID,ECS::Entity> myBodyIdToEntity;
-        
+    
+    
+    CallbackFunctionsMap myCallbackFunctions;
+    
     std::vector<JPH::BodyID> myBodiesToAdd;
     std::vector<JPH::BodyID> myBodiesToRemove;
     
